@@ -3,19 +3,12 @@
 namespace App\Providers;
 
 use App\Services\ShoppingCart;
+use App\Support\PublicContactSettings;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
     /**
      * Bootstrap any application services.
      */
@@ -24,6 +17,10 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.store.header', function ($view) {
             $view->with('favoriteCount', request()->user()?->favorites()->count() ?? 0);
             $view->with('cartCount', app(ShoppingCart::class)->lines(request())->sum('quantity'));
+        });
+
+        View::composer(['components.store.footer', 'components.store.whatsapp-button'], function ($view) {
+            $view->with('contactSettings', app(PublicContactSettings::class)->values());
         });
     }
 }

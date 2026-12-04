@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Housekeeping\CategoryController;
 use App\Http\Controllers\Housekeeping\CollectionController;
+use App\Http\Controllers\Housekeeping\ContactSettingsController;
 use App\Http\Controllers\Housekeeping\CustomerController;
 use App\Http\Controllers\Housekeeping\CustomRequestController;
 use App\Http\Controllers\Housekeeping\EmailController;
@@ -32,6 +33,8 @@ Route::middleware(['auth', 'admin'])->prefix('housekeeping')->name('housekeeping
     Route::post('/orders/{order}/payments/custom-intent', [PaymentReconciliationController::class, 'customIntent'])->middleware('throttle:10,1')->name('payments.custom-intent');
     Route::post('/payments/{payment}/observations', [PaymentReconciliationController::class, 'annotate'])->name('payments.annotate');
     Route::get('/emails', [EmailController::class, 'index'])->name('emails.index');
+    Route::get('/configuracion', [ContactSettingsController::class, 'edit'])->name('settings.contact.edit');
+    Route::put('/configuracion/contacto', [ContactSettingsController::class, 'update'])->name('settings.contact.update');
     Route::post('/emails/{notification}/retry', [EmailController::class, 'retry'])->middleware('throttle:5,1')->name('emails.retry');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');

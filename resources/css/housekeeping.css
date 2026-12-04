@@ -96,6 +96,12 @@ svg{flex-shrink:0;vertical-align:middle}
 .hk-toolbar .hk-page-heading{margin-bottom:0}
 .hk-button{border:0;cursor:pointer;justify-content:center;align-items:center;min-height:42px;font:inherit;font-weight:700}
 .hk-button:hover{background:#045923}
+.hk-contact-settings h2{margin:28px 0 16px;padding-bottom:10px;border-bottom:1px solid var(--hk-line);font-size:19px}
+.hk-contact-settings h2:first-of-type{margin-top:0}
+.hk-contact-settings .hk-field small{display:block;margin-top:6px;color:var(--hk-muted);line-height:1.45}
+.hk-contact-settings textarea{min-height:88px;resize:vertical}
+.hk-contact-settings .hk-checkbox{display:flex;align-items:flex-start;gap:9px}
+.hk-contact-settings .hk-checkbox input{margin-top:4px}
 .hk-button:disabled{opacity:.5;cursor:default}
 .hk-panel{background:#fff;border:1px solid var(--hk-line);border-radius:9px;min-width:0}
 .hk-table-wrap{overflow-x:auto}

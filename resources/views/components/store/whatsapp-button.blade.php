@@ -1,9 +1,10 @@
 @php
-    $number = config('services.whatsapp.number');
+    $contact = $contactSettings ?? app(\App\Support\PublicContactSettings::class)->values();
+    $number = $contact['whatsapp_number'];
     $message = rawurlencode('¡Hola! Vengo de shopdnakama.cl y quisiera hacer una consulta.');
 @endphp
 
-@if (is_string($number) && preg_match('/\A[1-9][0-9]{7,14}\z/', $number))
+@if ($contact['whatsapp_enabled'] && is_string($number) && preg_match('/\A[1-9][0-9]{7,14}\z/', $number))
     <a class="store-whatsapp" href="https://wa.me/{{ $number }}?text={{ $message }}" target="_blank"
         rel="noopener noreferrer" aria-label="Contactar por WhatsApp (se abre en una pestaña nueva)">
         <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true" focusable="false">
