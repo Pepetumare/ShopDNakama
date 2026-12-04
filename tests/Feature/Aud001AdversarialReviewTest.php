@@ -25,7 +25,7 @@ class Aud001AdversarialReviewTest extends StoreTestCase
             'customer_name' => $buyer->name, 'customer_email' => $buyer->email, 'status' => 'quoted', 'quoted_price' => 10000]);
 
         return app(CustomQuoteCheckout::class)->orderFor($quote, $buyer, [
-            'shipping_address_line1' => 'Audit 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM',
+            'shipping_address_line1' => 'Audit 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM', 'shipping_carrier' => 'starken',
         ]);
     }
 

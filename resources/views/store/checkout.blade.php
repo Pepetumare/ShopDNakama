@@ -29,10 +29,17 @@
 @foreach(['shipping_address_line1' => 'Dirección', 'shipping_city' => 'Comuna', 'shipping_region' => 'Región'] as $field => $label)
 <label for="{{ $field }}">{{ $label }}</label><input id="{{ $field }}" name="{{ $field }}" value="{{ old($field) }}" maxlength="255" required>
 @endforeach
+<label for="shipping_carrier">Empresa de transporte</label>
+<select id="shipping_carrier" name="shipping_carrier" required>
+<option value="" disabled @selected(!in_array(old('shipping_carrier'), array_keys(\App\Models\Order::SHIPPING_CARRIERS), true))>Selecciona una empresa</option>
+@foreach(\App\Models\Order::SHIPPING_CARRIERS as $value => $label)
+<option value="{{ $value }}" @selected(old('shipping_carrier') === $value)>{{ $label }}</option>
+@endforeach
+</select>
 </section><aside class="cart-totals"><h2>Resumen de tu pedido</h2>
 @foreach($lines as $line)<p>{{ $line['product']->name }} × {{ $line['quantity'] }} <strong><x-store.price :amount="$line['subtotal']"/></strong></p>@endforeach
 <dl><div><dt>Subtotal</dt><dd><x-store.price :amount="$subtotal"/></dd></div><div><dt>Envío</dt><dd>Por pagar</dd></div><div class="cart-total"><dt>Total a pagar ahora</dt><dd><x-store.price :amount="$subtotal"/></dd></div></dl>
-<p>El costo del transporte no está incluido en esta compra. Deberás pagarlo directamente a la empresa transportista al recibir o retirar tu pedido.</p>
+<p>Envío por pagar: el transporte se cobra por separado en destino y no está incluido en el pago de los productos. La disponibilidad depende de las condiciones del transportista.</p>
 <p>Te redirigiremos a Mercado Pago para completar el pago.</p><button class="shop-button red" type="submit" :disabled="sending" x-text="sending ? 'Procesando…' : 'Pagar con Mercado Pago'">Pagar con Mercado Pago</button>
 </aside>
 @endif

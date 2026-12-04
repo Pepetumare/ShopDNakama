@@ -61,6 +61,7 @@ class SendTransactionalNotification implements ShouldQueue
                 'subtotal' => $order?->subtotal,
                 'shipping_cost' => $order?->shipping_cost,
                 'shipping_payment_method' => $order?->shipping_payment_method,
+                'shipping_carrier_label' => $order?->shipping_carrier_label,
                 'discount_total' => $order?->discount_total,
                 'total' => $order?->total,
             ], $notification->payload ?? []);

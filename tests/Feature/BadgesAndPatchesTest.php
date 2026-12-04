@@ -158,7 +158,7 @@ class BadgesAndPatchesTest extends StoreTestCase
         $request = CustomRequest::firstOrFail();
         $request->update(['status' => 'quoted', 'quoted_price' => 12000]);
         $this->mock(MercadoPagoService::class, fn (MockInterface $mock) => $mock->shouldReceive('createPreference')->once()->andReturn(['id' => 'patch-pref', 'url' => 'https://www.mercadopago.cl/patch']));
-        $this->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Calle Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana'])->assertSessionHasNoErrors()->assertRedirect('https://www.mercadopago.cl/patch');
+        $this->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Calle Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'shipping_carrier' => 'starken'])->assertSessionHasNoErrors()->assertRedirect('https://www.mercadopago.cl/patch');
         $description = $request->order->items->first()->description;
         foreach (['Parche personalizado', 'Ancho: 8', 'Alto: 5', 'cm', 'Forma: Rectangular', 'Color de borde: Verde'] as $text) {
             $this->assertStringContainsString($text, $description);

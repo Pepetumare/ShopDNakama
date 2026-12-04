@@ -97,6 +97,9 @@ Por pagar
 @else
 ${{ number_format((float) ($data['shipping_cost'] ?? 0), 0, ',', '.') }}
 @endif
+@if(($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)
+Empresa de transporte: {{ $data['shipping_carrier_label'] ?? 'No registrado' }}
+@endif
 Descuentos: −${{ number_format((float) ($data['discount_total'] ?? 0), 0, ',', '.') }}
 {{ ($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY ? 'Importe de productos en Shop D. Nakama' : 'Total del pedido' }}: ${{ number_format((float) $data['total'], 0, ',', '.') }}
 @if(($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)

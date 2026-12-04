@@ -60,7 +60,8 @@ class CustomQuotePaymentTest extends StoreTestCase
 
     private function delivery(array $extra = []): array
     {
-        return array_merge(['shipping_address_line1' => 'Calle Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana'], $extra);
+        return array_merge(['shipping_address_line1' => 'Calle Nakama 123', 'shipping_city' => 'Santiago',
+            'shipping_region' => 'Metropolitana', 'shipping_carrier' => 'starken'], $extra);
     }
 
     private function accept(CustomRequest $quote): Order
@@ -142,6 +143,30 @@ class CustomQuotePaymentTest extends StoreTestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
+    public function test_custom_quote_requires_a_valid_carrier_before_creating_order(): void
+    {
+        $quote = $this->quote();
+        $this->actingAs($quote->user);
+        $missing = $this->delivery();
+        unset($missing['shipping_carrier']);
+        $this->post(route('account.custom-requests.accept', $quote), $missing)->assertSessionHasErrors('shipping_carrier');
+        $this->post(route('account.custom-requests.accept', $quote), $this->delivery(['shipping_carrier' => 'dhl']))
+            ->assertSessionHasErrors('shipping_carrier');
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_existing_custom_payment_cannot_resume_with_a_different_carrier(): void
+    {
+        $quote = $this->quote();
+        $order = $this->accept($quote);
+
+        $this->post(route('account.custom-requests.accept', $quote), $this->delivery(['shipping_carrier' => 'chilexpress']))
+            ->assertSessionHasErrors('shipping_carrier');
+        $this->assertSame('starken', $order->fresh()->shipping_carrier);
+        $this->assertSame('pending', $order->fresh()->payment_status);
+        $this->assertDatabaseCount('orders', 1);
+    }
+
     public function test_acceptance_uses_database_price_without_shipping_and_creates_pending_lot(): void
     {
         $quote = $this->quote();
@@ -156,10 +181,14 @@ class CustomQuotePaymentTest extends StoreTestCase
         $this->assertSame('10000.00', $order->subtotal);
         $this->assertSame('0.00', $order->shipping_cost);
         $this->assertSame(Order::SHIPPING_PAYMENT_ON_DELIVERY, $order->shipping_payment_method);
+        $this->assertSame('starken', $order->shipping_carrier);
         $this->assertSame('10000.00', $order->total);
         $this->assertSame('Calle Nakama 123', $order->shipping_address_line1);
         $this->assertSame('custom-pref', $order->mercadopago_preference_id);
         $this->assertDatabaseHas('transactional_notifications', ['order_id' => $order->id, 'type' => 'order_pending']);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('housekeeping.orders.show', $order))->assertOk()->assertSee('Empresa de transporte')
+            ->assertSee('Starken')->assertSee('Envío por pagar')->assertSee('Calle Nakama 123');
         $item = $order->items->first();
         $this->assertNull($item->product_id);
         $this->assertSame('Personalizado '.$quote->request_number, $item->product_name);

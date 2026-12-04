@@ -21,14 +21,21 @@ class CustomQuoteCheckout
             $this->assertQuoted($quote);
             $order = $quote->order()->lockForUpdate()->first();
             if ($order) {
+                if (array_key_exists('shipping_carrier', $delivery)
+                    && $delivery['shipping_carrier'] !== $order->shipping_carrier) {
+                    throw ValidationException::withMessages(['shipping_carrier' => 'Este pedido ya conserva la empresa de transporte elegida al iniciarlo.']);
+                }
                 $this->assertPayable($order, $quote, $user);
 
                 return $order;
             }
-            foreach (['shipping_address_line1', 'shipping_city', 'shipping_region'] as $field) {
+            foreach (['shipping_address_line1', 'shipping_city', 'shipping_region', 'shipping_carrier'] as $field) {
                 if (! filled($delivery[$field] ?? null)) {
                     throw ValidationException::withMessages([$field => 'Completa los datos de despacho para continuar.']);
                 }
+            }
+            if (! is_string($delivery['shipping_carrier']) || ! array_key_exists($delivery['shipping_carrier'], Order::SHIPPING_CARRIERS)) {
+                throw ValidationException::withMessages(['shipping_carrier' => 'Selecciona una empresa de transporte válida.']);
             }
             $shipping = 0;
             $totalCents = $this->cents($quote->quoted_price);

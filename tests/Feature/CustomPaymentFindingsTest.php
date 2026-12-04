@@ -26,7 +26,7 @@ class CustomPaymentFindingsTest extends StoreTestCase
         $quote = $user->customRequests()->create(['customer_name' => $user->name, 'customer_email' => $user->email,
             'product_type' => 'mug', 'quantity' => 1, 'status' => 'quoted', 'quoted_price' => 10000]);
         $order = app(CustomQuoteCheckout::class)->orderFor($quote, $user, [
-            'shipping_address_line1' => 'Findings 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM',
+            'shipping_address_line1' => 'Findings 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM', 'shipping_carrier' => 'starken',
         ]);
         $order->customPaymentIntent()->update(['state' => $ready ? CustomPaymentIntent::READY : CustomPaymentIntent::UNCERTAIN,
             'preference_id' => $ready ? 'finding-pref' : null, 'checkout_url' => $ready ? 'https://www.mercadopago.cl/finding' : null,

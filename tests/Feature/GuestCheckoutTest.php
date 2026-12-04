@@ -28,7 +28,8 @@ class GuestCheckoutTest extends StoreTestCase
     {
         return array_merge(['customer_name' => 'Nakama Invitado', 'customer_email' => 'guest@example.test',
             'customer_phone' => '+56912345678', 'shipping_address_line1' => 'Calle 123',
-            'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'delivery_type' => 'despacho'], $extra);
+            'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'shipping_carrier' => 'starken',
+            'delivery_type' => 'despacho'], $extra);
     }
 
     private function addProduct(int $quantity = 2, array $attributes = []): Product
@@ -83,6 +84,7 @@ class GuestCheckoutTest extends StoreTestCase
             ->assertRedirect('https://www.mercadopago.cl/guest-one');
         $order = Order::firstOrFail();
         $this->assertNull($order->user_id);
+        $this->assertSame('starken', $order->shipping_carrier);
         $this->assertSame('Nakama Invitado', $order->customer_name);
         $this->assertDatabaseHas('checkout_attempts', ['order_id' => $order->id, 'user_id' => null]);
         $this->assertDatabaseHas('transactional_notifications', ['order_id' => $order->id, 'type' => 'order_pending']);
@@ -90,9 +92,11 @@ class GuestCheckoutTest extends StoreTestCase
         $notice = TransactionalNotification::where('order_id', $order->id)->firstOrFail();
         $this->assertSame(Order::SHIPPING_PAYMENT_ON_DELIVERY, $notice->payload['shipping_payment_method']);
         $this->assertSame('0.00', (string) $notice->payload['shipping_cost']);
+        $this->assertSame('Starken', $notice->payload['shipping_carrier_label']);
         $this->assertSame('25980.00', (string) $notice->payload['total']);
         $htmlMail = (new TransactionalMail('order_pending', $notice->payload))->render();
         $this->assertStringContainsString('Por pagar', $htmlMail);
+        $this->assertStringContainsString('Starken', $htmlMail);
         $this->assertStringNotContainsString('@else', $htmlMail);
         $textMail = view('emails.transactional-text', ['kind' => 'order_pending', 'data' => $notice->payload])->render();
         $this->assertStringContainsString('Por pagar', $textMail);
@@ -113,10 +117,11 @@ class GuestCheckoutTest extends StoreTestCase
         $token = session('_guest_order_access_token');
         $this->assertIsString($token);
         $this->get('/checkout/mercadopago/success?external_reference='.$order->number.'&status=approved')
-            ->assertOk()->assertSee('Consultar mi pedido')->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
+            ->assertOk()->assertSee('Consultar mi pedido')->assertSee('Starken')->assertSee('Envío por pagar')
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
         $this->assertSame('pending', $order->fresh()->payment_status);
         $page = $this->get(route('guest-orders.show', $token))->assertOk()->assertSee($order->number)
-            ->assertSee('Pago en verificación')->assertSee('Manga de prueba')->assertSee('$25.980')
+            ->assertSee('Pago en verificación')->assertSee('Manga de prueba')->assertSee('$25.980')->assertSee('Starken')
             ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private')
             ->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertSee('noindex,nofollow,noarchive', false)->assertDontSee($order->customer_email);

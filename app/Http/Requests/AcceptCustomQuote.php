@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Order;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AcceptCustomQuote extends FormRequest
 {
@@ -20,6 +22,7 @@ class AcceptCustomQuote extends FormRequest
             'shipping_address_line1' => [$required, 'string', 'max:255'],
             'shipping_city' => [$required, 'string', 'max:255'],
             'shipping_region' => [$required, 'string', 'max:255'],
+            'shipping_carrier' => [$required, 'string', Rule::in(array_keys(Order::SHIPPING_CARRIERS))],
         ];
     }
 }

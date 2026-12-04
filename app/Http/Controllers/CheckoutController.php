@@ -15,6 +15,7 @@ use App\Services\TransactionalNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -147,6 +148,7 @@ class CheckoutController extends Controller
             'customer_name' => 'required|string|max:255', 'customer_email' => 'required|email|max:255',
             'customer_phone' => 'required|string|max:50', 'shipping_address_line1' => 'required|string|max:255',
             'shipping_city' => 'required|string|max:255', 'shipping_region' => 'required|string|max:255',
+            'shipping_carrier' => ['required', 'string', Rule::in(array_keys(Order::SHIPPING_CARRIERS))],
             'delivery_type' => 'required|in:despacho',
         ]);
 
@@ -351,7 +353,19 @@ class CheckoutController extends Controller
 
     public function result(Request $request, GuestOrderAccess $access)
     {
+        $externalReference = $request->query('external_reference');
+        $order = null;
+
+        if ($request->user() && is_string($externalReference)) {
+            $order = Order::where('user_id', $request->user()->id)->where('number', $externalReference)->first();
+        } elseif (is_string($token = $request->session()->get('_guest_order_access_token'))) {
+            $grant = $access->find($token);
+            if ($grant && (! is_string($externalReference) || hash_equals($grant->order->number, $externalReference))) {
+                $order = $grant->order;
+            }
+        }
+
         return view('store.payment-result', ['result' => $request->route('result'),
-            'orderUrl' => $request->user() ? null : $access->sessionUrl($request->session()->get('_guest_order_access_token'))]);
+            'order' => $order, 'orderUrl' => $request->user() ? null : $access->sessionUrl($request->session()->get('_guest_order_access_token'))]);
     }
 }

@@ -280,6 +280,12 @@
                                                         @endif
                                                     </td>
                                                 </tr>
+                                                @if(($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)
+                                                    <tr>
+                                                        <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">Empresa de transporte</td>
+                                                        <td align="right" style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">{{ $data['shipping_carrier_label'] ?? 'No registrado' }}</td>
+                                                    </tr>
+                                                @endif
                                                 <tr>
                                                     <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">Descuentos</td>
                                                     <td align="right" style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">−${{ number_format((float) ($data['discount_total'] ?? 0), 0, ',', '.') }}</td>

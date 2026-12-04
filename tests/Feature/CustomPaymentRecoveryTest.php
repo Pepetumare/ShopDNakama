@@ -49,7 +49,7 @@ class CustomPaymentRecoveryTest extends StoreTestCase
             'design_assistance' => true, 'design_assistance_fee' => 500, 'base_quoted_price' => 10000]);
         if (! $legacy) {
             return app(CustomQuoteCheckout::class)->orderFor($quote, $user, [
-                'shipping_address_line1' => 'Test 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM',
+                'shipping_address_line1' => 'Test 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM', 'shipping_carrier' => 'starken',
             ]);
         }
         $order = $quote->order()->create(['user_id' => $user->id, 'customer_name' => $user->name, 'customer_email' => $user->email,

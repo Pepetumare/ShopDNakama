@@ -20,7 +20,7 @@ class CustomPaymentDurableQueueTest extends StoreTestCase
         $quote = $user->customRequests()->create(['customer_name' => $user->name, 'customer_email' => $user->email,
             'product_type' => 'mug', 'quantity' => 1, 'status' => 'quoted', 'quoted_price' => 10000]);
         $order = app(CustomQuoteCheckout::class)->orderFor($quote, $user, [
-            'shipping_address_line1' => 'Queue 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM']);
+            'shipping_address_line1' => 'Queue 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM', 'shipping_carrier' => 'starken']);
         $order->forceFill(['mercadopago_preference_id' => 'queue-pref'])->save();
         $order->customPaymentIntent()->update(['state' => CustomPaymentIntent::READY, 'preference_id' => 'queue-pref',
             'checkout_url' => 'https://www.mercadopago.cl/queue-fake', 'financial_review_required' => true,

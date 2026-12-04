@@ -28,7 +28,7 @@ $user = User::findOrFail($argv[1]);
 $request = Request::create('/checkout', 'POST', [
     'customer_name' => 'Test', 'customer_email' => 'buyer@example.test', 'customer_phone' => '123456789',
     'shipping_address_line1' => 'Test 123', 'shipping_city' => 'Santiago',
-    'shipping_region' => 'Metropolitana', 'delivery_type' => 'despacho',
+    'shipping_region' => 'Metropolitana', 'shipping_carrier' => 'starken', 'delivery_type' => 'despacho',
 ]);
 $request->setUserResolver(fn () => $user);
 $controller = $app->make(CheckoutController::class);

@@ -1,5 +1,5 @@
 @props(['order'])
-<dl class="order-totals"><div><dt>Subtotal</dt><dd><x-store.price :amount="$order->subtotal"/></dd></div><div><dt>Envío</dt><dd>
+<dl class="order-totals"><div><dt>Subtotal</dt><dd><x-store.price :amount="$order->subtotal"/></dd></div>@if($order->shipping_carrier || $order->shipping_payment_method === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)<div><dt>Empresa de transporte</dt><dd>{{ $order->shipping_carrier_label }}</dd></div>@endif<div><dt>Envío</dt><dd>
     @if($order->shipping_payment_method === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)
         Por pagar
     @else

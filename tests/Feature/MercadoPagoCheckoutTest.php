@@ -10,6 +10,7 @@ use App\Services\StockReservations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\StoreTestCase;
 
 class MercadoPagoCheckoutTest extends StoreTestCase
@@ -24,7 +25,8 @@ class MercadoPagoCheckoutTest extends StoreTestCase
     {
         return array_merge(['customer_name' => 'Nakama', 'customer_email' => 'buyer@example.com',
             'customer_phone' => '912345678', 'shipping_address_line1' => 'Calle 123',
-            'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'delivery_type' => 'despacho'], $extra);
+            'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'shipping_carrier' => 'starken',
+            'delivery_type' => 'despacho'], $extra);
     }
 
     private function attempt(): string
@@ -80,7 +82,8 @@ class MercadoPagoCheckoutTest extends StoreTestCase
         $this->get('/carrito')->assertOk()->assertSee('Envío')->assertSee('Por pagar')->assertSee('Total a pagar ahora')
             ->assertSee('El costo del transporte no está incluido en esta compra.');
         $this->get('/checkout')->assertOk()->assertSee('Pagar con Mercado Pago')->assertSee('Envío')->assertSee('Por pagar')
-            ->assertSee('Total a pagar ahora')->assertSee('El costo del transporte no está incluido en esta compra.')
+            ->assertSee('Total a pagar ahora')->assertSee('Envío por pagar: el transporte se cobra por separado en destino')
+            ->assertSee('Empresa de transporte')->assertSee('Starken')->assertSee('Chilexpress')
             ->assertViewHas('subtotal', 18000);
         $this->mock(MercadoPagoService::class, function (MockInterface $mock) {
             $mock->shouldReceive('createPreference')->once()->withArgs(function (Order $order) {
@@ -96,6 +99,57 @@ class MercadoPagoCheckoutTest extends StoreTestCase
         $this->assertDatabaseHas('stock_reservations', ['product_id' => $product->id, 'quantity' => 2, 'status' => 'active']);
         $this->assertDatabaseHas('transactional_notifications', ['order_id' => Order::firstOrFail()->id, 'type' => 'order_pending']);
         $this->assertDatabaseCount('cart_items', 0);
+    }
+
+    #[TestWith(['starken', 'Starken'])]
+    #[TestWith(['chilexpress', 'Chilexpress'])]
+    #[TestWith(['correos_chile', 'Correos de Chile'])]
+    #[TestWith(['blue_express', 'Blue Express'])]
+    public function test_supported_carrier_is_saved_without_adding_shipping_to_payment(string $carrier, string $label): void
+    {
+        $this->actingAs(User::factory()->create());
+        $product = $this->product();
+        $this->post('/carrito', ['product_id' => $product->id, 'quantity' => 1]);
+        $attempt = $this->attempt();
+        $this->mock(MercadoPagoService::class, fn (MockInterface $mock) => $mock->shouldReceive('createPreference')->once()
+            ->withArgs(fn (Order $order) => $order->shipping_carrier === $carrier && (float) $order->shipping_cost === 0.0
+                && (float) $order->total === (float) $order->subtotal - (float) $order->discount_total)
+            ->andReturn(['id' => 'carrier-pref', 'url' => 'https://www.mercadopago.cl/carrier']));
+
+        $this->post('/checkout', $this->data(['attempt' => $attempt, 'shipping_carrier' => $carrier]))
+            ->assertRedirect('https://www.mercadopago.cl/carrier');
+        $order = Order::firstOrFail();
+        $this->assertSame($carrier, $order->shipping_carrier);
+        $this->assertSame($label, $order->shipping_carrier_label);
+        $this->assertSame('pending', $order->payment_status);
+    }
+
+    public function test_missing_or_manipulated_carrier_is_rejected_by_backend(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $product = $this->product();
+        $this->post('/carrito', ['product_id' => $product->id, 'quantity' => 1]);
+        $attempt = $this->attempt();
+        $missing = $this->data(['attempt' => $attempt]);
+        unset($missing['shipping_carrier']);
+        $this->post('/checkout', $missing)->assertSessionHasErrors('shipping_carrier');
+        $this->post('/checkout', $this->data(['attempt' => $attempt, 'shipping_carrier' => 'dhl']))
+            ->assertSessionHasErrors('shipping_carrier');
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_historical_order_without_carrier_keeps_its_original_shipping_and_null_carrier(): void
+    {
+        $user = User::factory()->create();
+        $order = Order::create(['user_id' => $user->id, 'customer_name' => $user->name, 'customer_email' => $user->email,
+            'payment_method' => 'mercadopago', 'payment_status' => 'pending', 'status' => 'pending',
+            'subtotal' => 10000, 'shipping_cost' => 3990, 'discount_total' => 0, 'total' => 13990]);
+
+        $this->actingAs($user)->get(route('account.orders.show', $order))->assertOk()
+            ->assertSee('$13.990')->assertDontSee('Empresa de transporte')->assertDontSee('Envío por pagar');
+        $this->assertNull($order->fresh()->shipping_carrier);
+        $this->assertSame('3990.00', $order->fresh()->shipping_cost);
+        $this->assertSame('13990.00', $order->fresh()->total);
     }
 
     public function test_approved_webhook_confirms_payment_and_deducts_stock_once(): void
@@ -126,7 +180,8 @@ class MercadoPagoCheckoutTest extends StoreTestCase
     public function test_return_query_cannot_confirm_payment_and_other_user_cannot_view_order(): void
     {
         $order = $this->checkout();
-        $this->get('/checkout/mercadopago/success?external_reference='.$order->number.'&status=approved')->assertOk()->assertSee('Estamos confirmando tu pago');
+        $this->get('/checkout/mercadopago/success?external_reference='.$order->number.'&status=approved')->assertOk()
+            ->assertSee('Estamos confirmando tu pago')->assertSee('Starken')->assertSee('Envío por pagar');
         $this->assertSame('pending', $order->fresh()->payment_status);
         $this->assertDatabaseMissing('transactional_notifications', ['order_id' => $order->id, 'type' => 'payment_confirmed']);
         $this->actingAs(User::factory()->create())->get('/mi-cuenta/pedidos/'.$order->id)->assertForbidden();
@@ -243,9 +298,12 @@ class MercadoPagoCheckoutTest extends StoreTestCase
     {
         $order = $this->checkout();
         $attempt = $this->attempt();
+        $this->post('/checkout', $this->data(['attempt' => $attempt, 'shipping_carrier' => 'chilexpress']))
+            ->assertSessionHasErrors('payment');
         $this->post('/checkout', $this->data(['attempt' => $attempt, 'shipping_address_line1' => 'Otra dirección']))
             ->assertSessionHasErrors('payment');
         $this->assertSame('Calle 123', $order->fresh()->shipping_address_line1);
+        $this->assertSame('starken', $order->fresh()->shipping_carrier);
         $this->post('/checkout', $this->data(['attempt' => $attempt]))->assertRedirect('https://www.mercadopago.cl/checkout/test');
         $this->notify($order)->assertOk();
         $this->post('/checkout', ['attempt' => $attempt, 'resume' => 1])->assertRedirect(route('account.orders.show', $order));

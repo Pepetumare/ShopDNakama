@@ -145,7 +145,7 @@ class DesignAssistanceTest extends StoreTestCase
         MercadoPagoConfig::setHttpClient($transport);
         $this->app->instance(MercadoPagoSingleRequestTransport::class, $transport);
         try {
-            $this->actingAs($owner)->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'design_assistance' => false, 'design_assistance_fee' => 0, 'quoted_price' => 1, 'total' => 1, 'shipping_cost' => 0])->assertSessionHasNoErrors()->assertRedirect('https://www.mercadopago.cl/assisted-checkout');
+            $this->actingAs($owner)->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'shipping_carrier' => 'starken', 'design_assistance' => false, 'design_assistance_fee' => 0, 'quoted_price' => 1, 'total' => 1, 'shipping_cost' => 0])->assertSessionHasNoErrors()->assertRedirect('https://www.mercadopago.cl/assisted-checkout');
             $order = $request->order()->firstOrFail();
             $this->assertSame('10500.00', $order->subtotal);
             $this->assertSame('10500.00', $order->total);
@@ -178,7 +178,7 @@ class DesignAssistanceTest extends StoreTestCase
         $this->assertSame('10000.00', $request->effective_base_quoted_price);
         $this->actingAs($owner)->get(route('account.custom-requests.show', $request))->assertOk()->assertSee('Diseño asistido: No')->assertSee('Por pagar')->assertSee('$10.000');
         $this->mock(MercadoPagoService::class)->shouldReceive('createPreference')->once()->andReturn(['id' => 'old-pref', 'url' => 'https://www.mercadopago.cl/old']);
-        $this->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana'])->assertSessionHasNoErrors();
+        $this->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'shipping_carrier' => 'starken'])->assertSessionHasNoErrors();
         $order = $request->order()->firstOrFail();
         $this->assertSame('10000.00', $order->total);
         $this->assertCount(1, $order->items);

@@ -14,6 +14,13 @@ class Order extends Model
 {
     public const SHIPPING_PAYMENT_ON_DELIVERY = 'pay_on_delivery';
 
+    public const SHIPPING_CARRIERS = [
+        'starken' => 'Starken',
+        'chilexpress' => 'Chilexpress',
+        'correos_chile' => 'Correos de Chile',
+        'blue_express' => 'Blue Express',
+    ];
+
     public const STATUSES = ['pending' => 'Pendiente', 'pendiente' => 'Pendiente', 'confirmed' => 'Confirmado', 'confirmado' => 'Confirmado', 'preparando' => 'Preparando', 'enviado' => 'Enviado', 'entregado' => 'Entregado', 'cancelado' => 'Cancelado'];
 
     public const PAYMENT_STATUSES = ['pending' => 'Pendiente de pago', 'paid' => 'Pagado', 'rejected' => 'Rechazado', 'refunded' => 'Reembolsado', 'cancelled' => 'Cancelado', 'pendiente' => 'Pendiente de pago', 'pagado' => 'Pagado', 'rechazado' => 'Rechazado', 'reembolsado' => 'Reembolsado'];
@@ -35,13 +42,18 @@ class Order extends Model
         }
     }
 
-    protected $fillable = ['number', 'user_id', 'customer_name', 'customer_email', 'customer_phone', 'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_region', 'shipping_postal_code', 'shipping_country', 'status', 'payment_method', 'payment_status', 'subtotal', 'shipping_cost', 'shipping_payment_method', 'discount_total', 'total'];
+    protected $fillable = ['number', 'user_id', 'customer_name', 'customer_email', 'customer_phone', 'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_region', 'shipping_postal_code', 'shipping_country', 'shipping_carrier', 'status', 'payment_method', 'payment_status', 'subtotal', 'shipping_cost', 'shipping_payment_method', 'discount_total', 'total'];
 
     protected $attributes = ['status' => 'pendiente', 'payment_status' => 'pendiente'];
 
     public function getPaymentMethodLabelAttribute(): string
     {
         return $this->payment_method === 'mercadopago' ? 'Mercado Pago' : ($this->payment_method ?: 'No registrado');
+    }
+
+    public function getShippingCarrierLabelAttribute(): string
+    {
+        return self::SHIPPING_CARRIERS[$this->shipping_carrier] ?? 'No registrado';
     }
 
     protected function casts(): array

@@ -38,7 +38,7 @@ class CustomPaymentConcurrencyTest extends TestCase
             'product_type' => 'mug', 'quantity' => 1, 'status' => 'quoted', 'quoted_price' => 10000]);
 
         return app(CustomQuoteCheckout::class)->orderFor($quote, $user, [
-            'shipping_address_line1' => 'Race 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM',
+            'shipping_address_line1' => 'Race 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'RM', 'shipping_carrier' => 'starken',
         ]);
     }
 
