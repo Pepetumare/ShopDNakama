@@ -1,5 +1,5 @@
 @extends('layouts.store')
-@section('title', $product->name.' | Shop D. Nakama')
+@section('title', $metaTitle)
 @section('content')
 <div class="shop-container product-page" id="productos">
     <nav aria-label="Migas de pan" class="product-breadcrumbs">

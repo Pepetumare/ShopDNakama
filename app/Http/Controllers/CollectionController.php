@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\ProductCollection;
 use App\Models\ProductCollectionVolume;
 use App\Support\Price;
+use App\Support\SeoMetadata;
 use App\Support\StoreImage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class CollectionController extends Controller
@@ -47,12 +49,29 @@ class CollectionController extends Controller
             ]];
         });
 
+        $collectionImageExists = $collection->image && Storage::disk('public')->exists($collection->image);
+        $selectedImage = $selected->product->images->first();
+        $metaImage = $collectionImageExists
+            ? StoreImage::url($collection->image)
+            : ($selectedImage && Storage::disk('public')->exists($selectedImage->image)
+                ? StoreImage::url($selectedImage->image)
+                : asset('android-chrome-512x512.png'));
+        $metaDescription = SeoMetadata::description(
+            $collection->seo_description ?: $collection->description,
+            'Explora la colección '.$collection->name.' de '.$collection->category->name.' en Shop D. Nakama.'
+        );
+
         return view('product.collection', [
             'collection' => $collection,
             'volumes' => $volumes,
             'details' => $details,
             'selected' => $selected->volume_number,
             'initial' => $details[$selected->volume_number],
+            'metaTitle' => $collection->seo_title ?: $collection->name.' | Shop D. Nakama',
+            'metaDescription' => $metaDescription,
+            'canonical' => route('collections.show', $collection),
+            'metaImage' => $metaImage,
+            'metaImageAlt' => $collection->name,
         ]);
     }
 }

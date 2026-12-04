@@ -1,5 +1,5 @@
-@extends('layouts.store', ['metaDescription' => $collection->seo_description ?: \Illuminate\Support\Str::limit(strip_tags($collection->description ?? ''), 155)])
-@section('title', ($collection->seo_title ?: $collection->name).' | Shop D. Nakama')
+@extends('layouts.store')
+@section('title', $metaTitle)
 @section('content')
 <div class="shop-container product-page" x-data="mangaCollection(@js($details), {{ $selected }})">
     <nav aria-label="Migas de pan" class="product-breadcrumbs">

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\StorefrontListings;
+use App\Support\SeoMetadata;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -32,6 +34,45 @@ class CatalogController extends Controller
         };
         $products = $query->orderByDesc('products.id')->paginate(8)->withQueryString();
 
-        return view('store.catalog', compact('products', 'categories', 'prices'));
+        $categoryLabel = $categories[$filters['categoria'] ?? ''] ?? null;
+        $titleParts = [];
+        if (filled($filters['q'] ?? null)) {
+            $titleParts[] = 'Resultados para «'.Str::limit($filters['q'], 55, '…').'»';
+        }
+        if ($categoryLabel) {
+            $titleParts[] = $categoryLabel;
+        }
+        if (filled($filters['precio'] ?? null)) {
+            $titleParts[] = $prices[$filters['precio']] ?? $filters['precio'];
+        }
+        if (filled($filters['disponibilidad'] ?? null)) {
+            $titleParts[] = ['stock' => 'Disponible', 'agotado' => 'Agotado'][$filters['disponibilidad']] ?? $filters['disponibilidad'];
+        }
+        if (filled($filters['orden'] ?? null)) {
+            $titleParts[] = ['recientes' => 'Más recientes', 'precio-menor' => 'Precio menor', 'precio-mayor' => 'Precio mayor', 'nombre' => 'Por nombre'][$filters['orden']] ?? $filters['orden'];
+        }
+        if ($page = (int) ($filters['page'] ?? 1)) {
+            if ($page > 1) {
+                $titleParts[] = 'Página '.$page;
+            }
+        }
+        $catalogTitle = ($titleParts ? implode(' · ', $titleParts).' | ' : '').'Catálogo | Shop D. Nakama';
+        $hasFilters = collect($filters)->except('page')->filter(fn ($value) => filled($value))->isNotEmpty();
+        $page = (int) ($filters['page'] ?? 1);
+        $canonical = $page > 1
+            ? SeoMetadata::https(route('catalogo', $filters))
+            : route('catalogo');
+
+        return view('store.catalog', [
+            'products' => $products,
+            'categories' => $categories,
+            'prices' => $prices,
+            'metaTitle' => $catalogTitle,
+            'metaDescription' => filled($filters['q'] ?? null)
+                ? SeoMetadata::description('Resultados del catálogo de Shop D. Nakama para '.$filters['q'].'. Revisa los productos y su disponibilidad actual.')
+                : SeoMetadata::description($categoryLabel ? 'Explora productos de '.$categoryLabel.' en Shop D. Nakama.' : 'Explora el catálogo de mangas, figuras de anime y coleccionables de Shop D. Nakama.'),
+            'canonical' => $canonical,
+            'metaRobots' => $hasFilters || $page > 1 ? 'noindex,follow' : 'index,follow',
+        ]);
     }
 }

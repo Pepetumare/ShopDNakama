@@ -9,10 +9,12 @@ use App\Http\Controllers\CustomRequestController;
 use App\Http\Controllers\MercadoPagoWebhookController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StoreController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StoreController::class, 'index'])->name('home');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/catalogo', CatalogController::class)->name('catalogo');
 Route::get('/carrito', [CartController::class, 'index'])->name('cart.index');
 Route::post('/carrito', [CartController::class, 'store'])->name('cart.store')->block();

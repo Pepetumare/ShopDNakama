@@ -1,12 +1,38 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-CL">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description"
-        content="{{ $metaDescription ?? '' ?: 'Shop D. Nakama: anime y cultura geek. Manga, figuras, billeteras, merchandising y accesorios para verdaderos nakamas.' }}">
-    <title>@yield('title', 'Shop D. Nakama | Anime y cultura geek')</title>
+    @php
+        $routeName = request()->route()?->getName();
+        $homeTitle = 'Shop D. Nakama | Mangas, figuras y anime en Chile';
+        $homeDescription = 'Compra mangas, figuras de anime y coleccionables en Shop D. Nakama. Descubre productos para tu colección, con envíos a todo Chile.';
+        $seoTitle = filled($metaTitle ?? null) ? $metaTitle : (trim($__env->yieldContent('title')) ?: ($routeName === 'home' ? $homeTitle : 'Shop D. Nakama | Anime y cultura geek'));
+        $seoDescription = \App\Support\SeoMetadata::description($metaDescription ?? null, $routeName === 'home' ? $homeDescription : 'Explora el catálogo de Shop D. Nakama y encuentra manga, figuras de anime y coleccionables.');
+        $seoCanonical = \App\Support\SeoMetadata::https($canonical ?? url()->current());
+        $seoImage = \App\Support\SeoMetadata::https($metaImage ?? asset('android-chrome-512x512.png'));
+        $seoRobots = $metaRobots ?? (in_array($routeName, ['home', 'catalogo', 'producto.show', 'collections.show'], true) ? 'index,follow' : 'noindex,follow');
+        if ($routeName === 'home' && request()->query->count() > 0) {
+            $seoRobots = 'noindex,follow';
+        }
+    @endphp
+    <title>{{ $seoTitle }}</title>
+    <meta name="description" content="{{ $seoDescription }}">
+    <link rel="canonical" href="{{ $seoCanonical }}">
+    <meta name="robots" content="{{ $seoRobots }}">
+    <meta property="og:type" content="{{ $ogType ?? 'website' }}">
+    <meta property="og:locale" content="es_CL">
+    <meta property="og:site_name" content="Shop D. Nakama">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:url" content="{{ $seoCanonical }}">
+    <meta property="og:image" content="{{ $seoImage }}">
+    <meta property="og:image:alt" content="{{ $metaImageAlt ?? 'Shop D. Nakama' }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $seoTitle }}">
+    <meta name="twitter:description" content="{{ $seoDescription }}">
+    <meta name="twitter:image" content="{{ $seoImage }}">
     @vite(['resources/css/store.css', 'resources/js/store.js'])
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">

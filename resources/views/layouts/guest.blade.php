@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-CL">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="robots" content="noindex,follow">
     <title>{{ $title ?? 'Tu cuenta' }} | Shop D. Nakama</title>
     @vite(['resources/css/auth.css', 'resources/js/store.js'])
 </head>

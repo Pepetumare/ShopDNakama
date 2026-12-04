@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\ProductCollection;
 use App\Services\StorefrontListings;
+use App\Support\SeoMetadata;
+use App\Support\StoreImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -26,6 +29,26 @@ class ProductController extends Controller
         $related = $listings->query(['categoria' => $product->category->slug], $request->user()?->id)
             ->whereKeyNot($product->id)->latest('products.created_at')->orderByDesc('products.id')->limit(4)->get();
 
-        return view('product.show', compact('product', 'category', 'related'));
+        $description = $product->short_description ?: $product->description;
+        $metaDescription = SeoMetadata::description(
+            $product->name.'. Categoría: '.$category.'. '.$description,
+            $product->name.' de '.$category.'. Consulta sus detalles y disponibilidad en Shop D. Nakama.'
+        );
+        $firstImage = $product->images->first();
+        $metaImage = $firstImage && Storage::disk('public')->exists($firstImage->image)
+            ? StoreImage::url($firstImage->image)
+            : asset('android-chrome-512x512.png');
+
+        return view('product.show', [
+            'product' => $product,
+            'category' => $category,
+            'related' => $related,
+            'metaTitle' => $product->name.' | '.$category.' en Shop D. Nakama',
+            'metaDescription' => $metaDescription,
+            'canonical' => route('producto.show', $product),
+            'metaImage' => $metaImage,
+            'metaImageAlt' => $firstImage?->alt_text ?: $product->name,
+            'ogType' => 'product',
+        ]);
     }
 }
