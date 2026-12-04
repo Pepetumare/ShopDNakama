@@ -1,0 +1,35 @@
+ICONOS WEB — SHOP D. NAKAMA
+================================
+
+Generados a partir del PNG ORIGINAL proporcionado por la tienda, sin redibujar ni alterar el logo.
+Único tratamiento del maestro: exterior blanco fuera del círculo vuelto transparente.
+Todos los PNG tienen su propio tamaño y conservan las proporciones originales.
+
+CONTENIDO
+favicon.ico                       (16/32/48/64/128/256 dentro del mismo ICO)
+favicon-16x16.png                 (pestañas pequeñas)
+favicon-32x32.png                 (navegadores)
+favicon-48x48.png                 (Google, múltiplo de 48)
+favicon-96x96.png                 (navegadores, múltiplo de 48)
+apple-touch-icon.png              (180x180)
+android-chrome-192x192.png       (192x192)
+android-chrome-512x512.png       (512x512)
+site.webmanifest                  (identidad para acceso directo)
+logo-transparente-original.png   (maestro 2048x2048)
+
+INSTALACIÓN — LARAVEL
+1. Copia los archivos de esta carpeta en /public/ del proyecto.
+2. Dentro de <head> en resources/views/layouts/store.blade.php, agrega:
+
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+<link rel="icon" type="image/png" sizes="48x48" href="{{ asset('favicon-48x48.png') }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+<link rel="manifest" href="{{ asset('site.webmanifest') }}">
+<meta name="theme-color" content="#006b2e">
+
+3. Incluye esos enlaces también en otros layouts con <head> distintos si quieres
+   uniformidad en login, Housekeeping y páginas de error.
+4. Prueba https://shopdnakama.cl/favicon.ico y la pestaña de incógnito.
+   Los navegadores y Google suelen conservar los iconos antiguos en caché.
+5. Este paquete no modifica el SEO de títulos, meta descriptions, ni sitemap.

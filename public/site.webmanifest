@@ -1,0 +1,20 @@
+{
+  "name": "Shop D. Nakama",
+  "short_name": "D. Nakama",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#006b2e",
+  "background_color": "#ffffff",
+  "display": "browser",
+  "start_url": "/"
+}
