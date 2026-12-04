@@ -30,7 +30,7 @@ class StockTest extends StoreTestCase
         $product = $this->product();
         $endpoints = [['GET', route('housekeeping.stock.index')], ['GET', route('housekeeping.stock.show', $product)], ['POST', route('housekeeping.stock.store', $product)], ['PATCH', route('housekeeping.stock.minimum', $product)], ['POST', route('housekeeping.stock.restore')]];
         foreach ($endpoints as [$method, $url]) {
-            $this->call($method, $url)->assertRedirect(route('login'));
+            $this->call($method, $url)->assertRedirect(route('housekeeping.login'));
         }
         $this->actingAs(User::factory()->create());
         foreach ($endpoints as [$method, $url]) {

@@ -273,7 +273,7 @@ class PaymentReconciliationTest extends StoreTestCase
         $this->notify($order, '141', 'approved', ['amount' => 9000])->assertStatus(422);
         $payment = PaymentTransaction::firstOrFail();
         $url = route('housekeeping.payments.annotate', $payment);
-        $this->get(route('housekeeping.payments.index'))->assertRedirect('/login');
+        $this->get(route('housekeeping.payments.index'))->assertRedirect(route('housekeeping.login'));
         $this->actingAs(User::factory()->create())->post($url, ['action' => 'resolve', 'note' => 'Prueba'])->assertForbidden();
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('housekeeping.payments.index'))->assertOk()->assertSee('141');

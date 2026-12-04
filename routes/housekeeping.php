@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Housekeeping\CategoryController;
 use App\Http\Controllers\Housekeeping\CollectionController;
 use App\Http\Controllers\Housekeeping\CustomerController;
@@ -11,6 +12,11 @@ use App\Http\Controllers\Housekeeping\ProductController;
 use App\Http\Controllers\Housekeeping\StockController;
 use App\Http\Controllers\HousekeepingController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['guest'])->prefix('housekeeping')->name('housekeeping.')->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:6,1')->name('login.store');
+});
 
 Route::middleware(['auth', 'admin'])->prefix('housekeeping')->name('housekeeping.')->group(function () {
     Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
@@ -44,5 +50,6 @@ Route::middleware(['auth', 'admin'])->prefix('housekeeping')->name('housekeeping
     Route::get('/personalizados', [CustomRequestController::class, 'index'])->name('custom-requests.index');
     Route::get('/personalizados/{customRequest}', [CustomRequestController::class, 'show'])->name('custom-requests.show');
     Route::patch('/personalizados/{customRequest}', [CustomRequestController::class, 'update'])->name('custom-requests.update');
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
     Route::get('/{module}', [HousekeepingController::class, 'module'])->name('module');
 });

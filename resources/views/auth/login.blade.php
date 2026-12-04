@@ -1,7 +1,7 @@
 <x-guest-layout>
     <x-slot name="title">Bienvenido, nakama</x-slot>
     <x-slot name="subtitle">Inicia sesión para ver tus pedidos, favoritos y continuar tu aventura.</x-slot>
-    <x-auth.form :action="route('login')">
+    <x-auth.form :action="request()->routeIs('housekeeping.login') ? route('housekeeping.login.store') : route('login')">
         <x-auth.field name="email" label="Correo electrónico" type="email" autocomplete="username" placeholder="tu@correo.cl" autofocus />
         <x-auth.field name="password" label="Contraseña" type="password" autocomplete="current-password" />
         <div class="auth-options">

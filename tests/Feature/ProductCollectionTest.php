@@ -72,7 +72,7 @@ class ProductCollectionTest extends StoreTestCase
             ['DELETE', 'volumes.destroy', [$series, $volume]],
         ];
         foreach ($routes as [$method, $route, $arguments]) {
-            $this->call($method, route('housekeeping.collections.'.$route, $arguments))->assertRedirect(route('login'));
+            $this->call($method, route('housekeeping.collections.'.$route, $arguments))->assertRedirect(route('housekeeping.login'));
         }
         $this->actingAs(User::factory()->create());
         foreach ($routes as [$method, $route, $arguments]) {

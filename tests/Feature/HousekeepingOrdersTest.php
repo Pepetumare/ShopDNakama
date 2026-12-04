@@ -99,7 +99,7 @@ class HousekeepingOrdersTest extends TestCase
             ['GET', route('housekeeping.customers.show', $user)],
         ];
         foreach ($routes as [$method, $url]) {
-            $this->call($method, $url, ['status' => 'entregado'])->assertRedirect(route('login'));
+            $this->call($method, $url, ['status' => 'entregado'])->assertRedirect(route('housekeeping.login'));
         }
         $this->actingAs($user);
         foreach ($routes as [$method, $url]) {

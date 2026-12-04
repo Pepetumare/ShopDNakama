@@ -1,8 +1,15 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-CL">
 <head>
-    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#10291c">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Housekeeping">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="{{ asset('housekeeping.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     <title>@yield('title', 'Housekeeping') | Shop D. Nakama</title>
     @vite(['resources/css/housekeeping.css', 'resources/js/store.js'])
 </head>
@@ -21,7 +28,7 @@
             <a href="{{ route('housekeeping.emails.index') }}" @if(request()->routeIs('housekeeping.emails.*')) aria-current="page" @endif>Correos transaccionales</a>
             <a href="{{ route('housekeeping.payments.index') }}" @if(request()->routeIs('housekeeping.payments.*')) aria-current="page" @endif>Conciliación de pagos</a>
         </nav>
-        <div class="hk-sidebar-bottom"><a href="{{ route('account.index') }}">← Volver a mi cuenta</a><a href="{{ route('home') }}">Ver tienda</a><form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Cerrar sesión</button></form></div>
+        <div class="hk-sidebar-bottom"><a href="{{ route('account.index') }}">← Volver a mi cuenta</a><a href="{{ route('home') }}">Ver tienda</a><form method="post" action="{{ route('housekeeping.logout') }}">@csrf<button type="submit">Cerrar sesión</button></form></div>
     </aside>
     <div class="hk-main">
         <header class="hk-topbar"><button class="hk-menu" x-ref="menuToggle" type="button" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-controls="hk-sidebar"><x-store.icon name="menu"/> Menú</button><span>Panel interno</span><div class="hk-user"><span>{{ auth()->user()->name }}</span><small>Administrador</small></div></header>

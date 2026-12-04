@@ -47,7 +47,7 @@ class HousekeepingCatalogTest extends StoreTestCase
         ];
         auth()->logout();
         foreach ($urls as [$method, $url]) {
-            $this->call($method, $url)->assertRedirect(route('login'));
+            $this->call($method, $url)->assertRedirect(route('housekeeping.login'));
         }
         $this->actingAs(User::factory()->create());
         foreach ($urls as [$method, $url]) {

@@ -15,8 +15,11 @@ class AccountAuthorizationTest extends TestCase
 
     public function test_guests_cannot_access_account_or_housekeeping_routes(): void
     {
-        foreach (['/mi-cuenta', '/mi-cuenta/datos', '/mi-cuenta/direcciones', '/mi-cuenta/favoritos', '/mi-cuenta/pedidos', '/mi-cuenta/pedidos/ejemplo-001', '/housekeeping', '/housekeeping/productos'] as $url) {
+        foreach (['/mi-cuenta', '/mi-cuenta/datos', '/mi-cuenta/direcciones', '/mi-cuenta/favoritos', '/mi-cuenta/pedidos', '/mi-cuenta/pedidos/ejemplo-001'] as $url) {
             $this->get($url)->assertRedirect(route('login'));
+        }
+        foreach (['/housekeeping', '/housekeeping/productos'] as $url) {
+            $this->get($url)->assertRedirect(route('housekeeping.login'));
         }
     }
 
@@ -117,6 +120,6 @@ class AccountAuthorizationTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/logout')->assertRedirect('/');
         $this->assertGuest();
-        $this->get('/housekeeping')->assertRedirect(route('login'));
+        $this->get('/housekeeping')->assertRedirect(route('housekeeping.login'));
     }
 }
