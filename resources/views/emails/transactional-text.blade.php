@@ -100,6 +100,12 @@ Si no solicitaste este cambio, simplemente ignora este mensaje. ¡No necesitas h
 
 ¡Mantente atento a las próximas novedades!
 
+@if(!empty($data['order_url']))
+Consulta tu pedido mediante este enlace privado (vence en 90 días):
+{{ $data['order_url'] }}
+No lo compartas con otras personas.
+@endif
+
 ¡¡¡MUCHAS GRACIAS POR CONFIAR EN NOSOTROS, NAKAMA!!!
 
 ¡¡¡SUUUUUUUUUUUUPER!!! 🤖🔥⭐

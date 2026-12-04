@@ -80,7 +80,7 @@ class CartTest extends StoreTestCase
             ->assertViewHas('total', 31000)->assertSee(route('checkout'));
         $sale->update(['sale_price' => 7000]);
         $this->get('/carrito')->assertViewHas('total', 29000);
-        $this->get('/checkout')->assertRedirect('/login');
+        $this->get('/checkout')->assertOk()->assertSee('Datos del cliente')->assertSee('Continúa como invitado');
     }
 
     public function test_user_cannot_modify_another_users_cart(): void

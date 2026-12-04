@@ -20,8 +20,10 @@ Route::get('/carrito', [CartController::class, 'index'])->name('cart.index');
 Route::post('/carrito', [CartController::class, 'store'])->name('cart.store')->block();
 Route::patch('/carrito/{product}', [CartController::class, 'update'])->whereNumber('product')->name('cart.update')->block();
 Route::delete('/carrito/{product}', [CartController::class, 'destroy'])->whereNumber('product')->name('cart.destroy')->block();
-Route::get('/checkout', [CheckoutController::class, 'index'])->middleware('auth')->name('checkout');
-Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('auth')->name('checkout.store')->block();
+Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store')->block();
+Route::get('/pedido/consulta/{token}', [CheckoutController::class, 'guestOrder'])
+    ->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('guest-orders.show');
 foreach (['success', 'pending', 'failure'] as $result) {
     Route::get('/checkout/mercadopago/'.$result, [CheckoutController::class, 'result'])
         ->defaults('result', $result)->name('checkout.mercadopago.'.$result);

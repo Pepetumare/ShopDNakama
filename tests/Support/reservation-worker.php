@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\CheckoutController;
+use App\Models\Order;
 use App\Models\User;
+use App\Services\GuestOrderAccess;
 use App\Services\MercadoPagoService;
 use App\Services\ShoppingCart;
 use App\Services\StockReservations;
@@ -32,7 +34,8 @@ $request->setUserResolver(fn () => $user);
 $controller = $app->make(CheckoutController::class);
 $reservations = $app->make(StockReservations::class);
 $sameAttempt = isset($argv[2]);
-$token = $argv[2] ?? $controller->index($request, $app->make(ShoppingCart::class), $reservations)->getData()['attempt']->token;
+$token = $argv[2] ?? $controller->index($request, $app->make(ShoppingCart::class), $reservations,
+    $app->make(GuestOrderAccess::class))->getData()['attempt']->token;
 $request->merge(['attempt' => $token]);
 
 DB::connection()->beforeExecuting(function (string $query) use ($sameAttempt) {
@@ -45,7 +48,7 @@ DB::connection()->beforeExecuting(function (string $query) use ($sameAttempt) {
 
 $provider = new class extends MercadoPagoService
 {
-    public function createPreference(\App\Models\Order $order): array
+    public function createPreference(Order $order): array
     {
         if (DB::transactionLevel() !== 0) {
             throw new LogicException('Provider called inside a transaction');
@@ -58,7 +61,8 @@ $provider = new class extends MercadoPagoService
 };
 
 try {
-    $response = $controller->store($request, $provider, $reservations);
+    $response = $controller->store($request, $provider, $reservations,
+        $app->make(ShoppingCart::class), $app->make(GuestOrderAccess::class));
     if ($sameAttempt && str_ends_with($response->getTargetUrl(), '/checkout')) {
         echo "waiting\n";
         exit(0);

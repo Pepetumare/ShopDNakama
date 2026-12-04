@@ -116,7 +116,10 @@ class SeoMetadataTest extends StoreTestCase
     public function test_private_store_pages_are_noindex_and_remain_auth_protected(): void
     {
         $this->get(route('cart.index'))->assertOk()->assertSee('name="robots" content="noindex,follow"', false);
-        $this->get(route('checkout'))->assertRedirect(route('login'));
+        $product = $this->product();
+        $this->post(route('cart.store'), ['product_id' => $product->id, 'quantity' => 1]);
+        $this->get(route('checkout'))->assertOk()->assertSee('name="robots" content="noindex,follow"', false)
+            ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
         $this->get(route('checkout.mercadopago.pending'))->assertOk()->assertSee('name="robots" content="noindex,follow"', false);
         $this->get(route('custom-requests.create'))->assertOk()->assertSee('name="robots" content="noindex,follow"', false);
         $this->get(route('login'))->assertOk()->assertSee('name="robots" content="noindex,follow"', false);

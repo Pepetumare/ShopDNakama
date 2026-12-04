@@ -23,6 +23,45 @@ class ShoppingCart
             : $request->session()->get('cart', []);
     }
 
+    /** Read checkout quantities without pruning the customer's cart on validation failure. */
+    public function checkoutQuantities(Request $request): array
+    {
+        if ($request->user()) {
+            return $request->user()->cart()->first()?->items()->orderBy('product_id')->pluck('quantity', 'product_id')->all() ?? [];
+        }
+
+        return $request->session()->get('cart', []);
+    }
+
+    /** Clear only if the cart still exactly matches the successfully published order. */
+    public function clearIfUnchanged(Request $request, array $purchased): bool
+    {
+        $current = $this->checkoutQuantities($request);
+        $normalize = static function (array $items): array {
+            $normalized = [];
+            foreach ($items as $id => $quantity) {
+                if (! is_numeric($id) || filter_var($quantity, FILTER_VALIDATE_INT) === false) {
+                    return [];
+                }
+                $normalized[(int) $id] = (int) $quantity;
+            }
+            ksort($normalized);
+
+            return $normalized;
+        };
+        if (! $purchased || $normalize($current) !== $normalize($purchased)) {
+            return false;
+        }
+
+        if ($request->user()) {
+            $request->user()->cart()->first()?->items()->delete();
+        } else {
+            $request->session()->forget('cart');
+        }
+
+        return true;
+    }
+
     private function save(Request $request, int $id, int $quantity): void
     {
         if ($request->user()) {

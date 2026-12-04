@@ -63,9 +63,9 @@ class MercadoPagoCheckoutTest extends StoreTestCase
             ['x-request-id' => 'test-request', 'x-signature' => "ts=$ts,v1=$signature"]);
     }
 
-    public function test_checkout_requires_a_cart_and_authentication(): void
+    public function test_checkout_requires_a_cart_but_allows_guest_access(): void
     {
-        $this->get('/checkout')->assertRedirect('/login');
+        $this->get('/checkout')->assertRedirect('/carrito');
         $this->actingAs(User::factory()->create())->get('/checkout')->assertRedirect('/carrito');
         $this->post('/checkout', $this->data())->assertSessionHasErrors('attempt');
         $this->assertDatabaseCount('orders', 0);

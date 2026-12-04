@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\CheckoutAttempt;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
+use App\Services\GuestOrderAccess;
 use App\Services\MercadoPagoService;
 use App\Services\PreferenceNotSent;
 use App\Services\ShoppingCart;
@@ -18,14 +20,16 @@ use Throwable;
 
 class CheckoutController extends Controller
 {
-    public function index(Request $request, ShoppingCart $cart, StockReservations $reservations)
+    public function index(Request $request, ShoppingCart $cart, StockReservations $reservations, GuestOrderAccess $access)
     {
-        [$attempt, $lines] = DB::transaction(function () use ($request, $cart, $reservations) {
-            $user = $request->user();
-            $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $attempt = CheckoutAttempt::where('user_id', $user->id)->latest('id')->first();
-            $order = $attempt?->order;
-            if ($order && $this->canResume($attempt, $order, $reservations)) {
+        $identity = $this->identity($request);
+        [$attempt, $lines] = DB::transaction(function () use ($request, $cart, $reservations, $identity) {
+            $this->lockIdentity($identity);
+            $attempt = $this->attempts($identity)->latest('id')->lockForUpdate()->first();
+            $order = $attempt?->order_id ? Order::whereKey($attempt->order_id)->lockForUpdate()->first() : null;
+            if ($order && ($this->canResume($attempt, $order, $reservations)
+                || $attempt->state !== CheckoutAttempt::NOT_SENT)) {
+                // A published or uncertain order must never be replaced by a second order.
                 return [$attempt, null];
             }
 
@@ -40,21 +44,65 @@ class CheckoutController extends Controller
                 if ($attempt?->state === CheckoutAttempt::DRAFT) {
                     $attempt->update(['state' => CheckoutAttempt::FAILED]);
                 }
-                $attempt = CheckoutAttempt::create(['user_id' => $user->id, 'token' => bin2hex(random_bytes(32)),
-                    'state' => CheckoutAttempt::DRAFT, 'cart_hash' => $hash]);
+                $attempt = CheckoutAttempt::create(array_merge($identity['columns'], [
+                    'token' => bin2hex(random_bytes(32)), 'state' => CheckoutAttempt::DRAFT, 'cart_hash' => $hash,
+                ]));
             }
 
             return [$attempt, $lines];
         }, 3);
+
         if ($lines === null) {
-            return view('store.checkout', ['attempt' => $attempt, 'lines' => null]);
+            $token = $request->session()->get('_guest_order_access_token');
+
+            return view('store.checkout', ['attempt' => $attempt, 'lines' => null,
+                'orderUrl' => $request->user() ? route('account.orders.show', $attempt->order_id) : $access->sessionUrl($token)]);
         }
         if ($lines->isEmpty()) {
             return to_route('cart.index')->with('cart-warning', 'Agrega productos al carrito para continuar.');
         }
 
         return view('store.checkout', ['attempt' => $attempt, 'lines' => $lines, 'subtotal' => $lines->sum('subtotal'),
-            'shipping' => $this->shippingCost()]);
+            'shipping' => $this->shippingCost(), 'orderUrl' => null]);
+    }
+
+    private function identity(Request $request): array
+    {
+        if ($request->user()) {
+            return ['user_id' => $request->user()->id, 'guest_session_hash' => null,
+                'columns' => ['user_id' => $request->user()->id, 'guest_session_hash' => null]];
+        }
+
+        $identity = $request->session()->get('_guest_checkout_identity');
+        if (! is_string($identity) || ! preg_match('/\A[a-f0-9]{64}\z/', $identity)) {
+            $identity = bin2hex(random_bytes(32));
+            $request->session()->put('_guest_checkout_identity', $identity);
+        }
+        $hash = hash('sha256', $identity);
+
+        return ['user_id' => null, 'guest_session_hash' => $hash, 'columns' => ['user_id' => null, 'guest_session_hash' => $hash]];
+    }
+
+    private function lockIdentity(array $identity): void
+    {
+        if ($identity['user_id'] !== null) {
+            User::whereKey($identity['user_id'])->lockForUpdate()->firstOrFail();
+
+            return;
+        }
+
+        $now = now();
+        DB::table('checkout_guest_locks')->insertOrIgnore([
+            'session_hash' => $identity['guest_session_hash'], 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('checkout_guest_locks')->where('session_hash', $identity['guest_session_hash'])->lockForUpdate()->firstOrFail();
+    }
+
+    private function attempts(array $identity)
+    {
+        return CheckoutAttempt::query()->when($identity['user_id'] !== null,
+            fn ($query) => $query->where('user_id', $identity['user_id']),
+            fn ($query) => $query->whereNull('user_id')->where('guest_session_hash', $identity['guest_session_hash']));
     }
 
     private function shippingCost(): int
@@ -88,21 +136,23 @@ class CheckoutController extends Controller
             && in_array($order->status, ['pending', 'pendiente'], true);
     }
 
-    public function store(Request $request, MercadoPagoService $mercadoPago, StockReservations $reservations)
+    public function store(Request $request, MercadoPagoService $mercadoPago, StockReservations $reservations,
+        ShoppingCart $cart, GuestOrderAccess $access)
     {
-        $identity = $request->validate(['attempt' => 'required|string|regex:/\A[a-f0-9]{64}\z/', 'resume' => 'sometimes|accepted']);
-        $data = isset($identity['resume']) ? null : $request->validate([
-            'customer_name' => 'required|string|max:255',
-            'customer_email' => 'required|email|max:255',
-            'customer_phone' => 'required|string|max:50',
-            'shipping_address_line1' => 'required|string|max:255',
-            'shipping_city' => 'required|string|max:255',
-            'shipping_region' => 'required|string|max:255',
+        $identity = $this->identity($request);
+        $form = $request->validate([
+            'attempt' => 'required|string|regex:/\A[a-f0-9]{64}\z/', 'resume' => 'sometimes|accepted',
+        ]);
+        $data = isset($form['resume']) ? null : $request->validate([
+            'customer_name' => 'required|string|max:255', 'customer_email' => 'required|email|max:255',
+            'customer_phone' => 'required|string|max:50', 'shipping_address_line1' => 'required|string|max:255',
+            'shipping_city' => 'required|string|max:255', 'shipping_region' => 'required|string|max:255',
             'delivery_type' => 'required|in:despacho',
         ]);
-        [$attempt, $order, $operation] = DB::transaction(function () use ($request, $identity, $data, $reservations) {
-            $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
-            $attempt = CheckoutAttempt::where('user_id', $request->user()->id)->where('token', $identity['attempt'])->lockForUpdate()->firstOrFail();
+
+        [$attempt, $order, $operation] = DB::transaction(function () use ($request, $identity, $data, $form, $reservations, $cart, $access) {
+            $this->lockIdentity($identity);
+            $attempt = $this->attempts($identity)->where('token', $form['attempt'])->lockForUpdate()->firstOrFail();
             $deliveryHash = $data === null ? null : hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
             if ($attempt->order_id) {
                 $order = Order::whereKey($attempt->order_id)->lockForUpdate()->firstOrFail();
@@ -126,24 +176,36 @@ class CheckoutController extends Controller
             if ($attempt->state !== CheckoutAttempt::DRAFT || $data === null) {
                 throw ValidationException::withMessages(['attempt' => 'Vuelve al checkout para iniciar un intento vigente.']);
             }
-            $cart = $request->user()->cart()->first();
-            $items = $cart?->items()->orderBy('product_id')->get();
-            if (! $items || $items->isEmpty()) {
+
+            $quantities = $cart->checkoutQuantities($request);
+            if (! $quantities) {
                 throw ValidationException::withMessages(['cart' => 'Tu carrito está vacío.']);
             }
-            $products = Product::visible()->whereKey($items->pluck('product_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $normalized = [];
+            foreach ($quantities as $productId => $quantity) {
+                if (filter_var($productId, FILTER_VALIDATE_INT) === false || (int) $productId < 1
+                    || filter_var($quantity, FILTER_VALIDATE_INT) === false || (int) $quantity < 1) {
+                    throw ValidationException::withMessages(['cart' => 'El carrito contiene cantidades inválidas. Revisa tus productos.']);
+                }
+                $normalized[(int) $productId] = (int) $quantity;
+            }
+            ksort($normalized);
+            $products = Product::visible()->whereKey(array_keys($normalized))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($products->count() !== count($normalized)) {
+                throw ValidationException::withMessages(['cart' => 'Hay productos que ya no están disponibles. Revisa tu carrito.']);
+            }
             $lines = [];
             $subtotal = 0;
-            foreach ($items as $item) {
-                $product = $products->get($item->product_id);
-                if (! $product || $item->quantity < 1 || $reservations->available($product, lock: true) < $item->quantity) {
+            foreach ($normalized as $productId => $quantity) {
+                $product = $products->get($productId);
+                if ($reservations->available($product, lock: true) < $quantity) {
                     throw ValidationException::withMessages(['cart' => 'Stock insuficiente o producto no disponible. Revisa tu carrito.']);
                 }
                 $cents = (int) round((float) $product->current_price * 100);
-                $subtotal += $cents * $item->quantity;
+                $subtotal += $cents * $quantity;
                 $lines[] = ['product_id' => $product->id, 'product_name' => $product->name,
-                    'sku' => $product->sku, 'quantity' => $item->quantity,
-                    'unit_price' => $cents / 100, 'line_total' => $cents * $item->quantity / 100];
+                    'sku' => $product->sku, 'quantity' => $quantity,
+                    'unit_price' => $cents / 100, 'line_total' => $cents * $quantity / 100];
             }
             if ($subtotal <= 0) {
                 throw ValidationException::withMessages(['cart' => 'El pedido debe tener un monto mayor a cero.']);
@@ -151,8 +213,9 @@ class CheckoutController extends Controller
             if ($attempt->cart_hash !== $this->cartHash($lines)) {
                 throw ValidationException::withMessages(['cart' => 'El carrito o el precio cambió. Revisa el nuevo total en checkout.']);
             }
+
             unset($data['delivery_type']);
-            $order = Order::create(array_merge($data, ['user_id' => $request->user()->id,
+            $order = Order::create(array_merge($data, ['user_id' => $identity['user_id'],
                 'shipping_country' => 'Chile', 'status' => 'pending', 'payment_status' => 'pending',
                 'payment_method' => 'mercadopago', 'subtotal' => $subtotal / 100,
                 'shipping_cost' => $this->shippingCost(), 'discount_total' => 0,
@@ -162,16 +225,23 @@ class CheckoutController extends Controller
             $reservations->reserve($order, $lines);
             $attempt->update(['order_id' => $order->id, 'delivery_hash' => $deliveryHash, 'state' => CheckoutAttempt::SENDING]);
 
+            $notificationData = [];
+            if ($identity['user_id'] === null) {
+                $grant = $access->issue($order);
+                $request->session()->put('_guest_order_access_token', $grant['token']);
+                $notificationData['order_url'] = $grant['url'];
+            }
             if (filled($order->customer_email)) {
                 app(TransactionalNotifications::class)->queue(
-                    'order_pending', $order->customer_email, [], $order, 'order_pending:'.$order->id
+                    'order_pending', $order->customer_email, $notificationData, $order, 'order_pending:'.$order->id
                 );
             }
 
             return [$attempt, $order, 'create'];
         }, 3);
+
         if ($operation === 'closed') {
-            return to_route('account.orders.show', $order)->withErrors(['payment' => 'Este intento ya no admite otro pago.']);
+            return $this->orderResponse($request, $order)->withErrors(['payment' => 'Este intento ya no admite otro pago.']);
         }
         if ($operation === 'reuse') {
             return redirect()->away($order->mercadopago_checkout_url, 303, ['Cache-Control' => 'no-store']);
@@ -190,9 +260,9 @@ class CheckoutController extends Controller
                 return $this->markUncertain($attempt);
             }
 
-            $url = DB::transaction(function () use ($request, $attempt, $order, $preference, $reservations) {
-                $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
-                $attempt = CheckoutAttempt::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
+            $url = DB::transaction(function () use ($request, $identity, $attempt, $order, $preference, $reservations, $cart) {
+                $this->lockIdentity($identity);
+                $attempt = $this->attempts($identity)->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
                 $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
                 if (in_array($attempt->state, [CheckoutAttempt::FAILED, CheckoutAttempt::NOT_SENT], true)
                     || ($locked->mercadopago_preference_id && $locked->mercadopago_preference_id !== $preference['id'])) {
@@ -204,7 +274,7 @@ class CheckoutController extends Controller
 
                 $rows = $reservations->rows($locked, lock: true);
                 $canPay = $this->isPayable($locked) && $rows->isNotEmpty() && $rows->every($reservations->isCurrent(...));
-                // Keep the provider ID even if the reservation expired so the webhook can reconcile a late payment.
+                // Preserve the provider reference for reconciliation even if stock reservation expired.
                 $locked->forceFill(['mercadopago_preference_id' => $preference['id'],
                     'mercadopago_checkout_url' => $canPay ? $preference['url'] : null])->save();
                 $attempt->update(['state' => CheckoutAttempt::READY]);
@@ -212,18 +282,14 @@ class CheckoutController extends Controller
                     return null;
                 }
 
-                $cart = $request->user()->cart()->first();
-                $current = $cart?->items()->orderBy('product_id')->pluck('quantity', 'product_id')->all();
-                $purchased = $order->items()->orderBy('product_id')->pluck('quantity', 'product_id')->all();
-                if ($current === $purchased) {
-                    $cart->items()->delete();
-                }
+                $purchased = $locked->items()->orderBy('product_id')->pluck('quantity', 'product_id')->all();
+                $cart->clearIfUnchanged($request, $purchased);
 
                 return $locked->mercadopago_checkout_url;
             }, 3);
 
             return $url ? redirect()->away($url, 303, ['Cache-Control' => 'no-store'])
-                : to_route('account.orders.show', $order)->withErrors(['payment' => 'La reserva ya no está vigente. Revisa el estado del pedido.']);
+                : $this->orderResponse($request, $order)->withErrors(['payment' => 'La reserva ya no está vigente. Revisa el estado del pedido.']);
         } catch (PreferenceNotSent $exception) {
             if ($operation !== 'create') {
                 return $this->pendingResponse();
@@ -246,6 +312,18 @@ class CheckoutController extends Controller
         }
     }
 
+    private function orderResponse(Request $request, Order $order)
+    {
+        return $request->user()
+            ? to_route('account.orders.show', $order)
+            : ($this->guestOrderUrl($request) ? redirect($this->guestOrderUrl($request)) : to_route('checkout'));
+    }
+
+    private function guestOrderUrl(Request $request): ?string
+    {
+        return app(GuestOrderAccess::class)->sessionUrl($request->session()->get('_guest_order_access_token'));
+    }
+
     private function markUncertain(CheckoutAttempt $attempt)
     {
         CheckoutAttempt::whereKey($attempt->id)->where('state', CheckoutAttempt::SENDING)
@@ -259,9 +337,21 @@ class CheckoutController extends Controller
         return to_route('checkout')->withErrors(['payment' => 'Estamos verificando el inicio del pago. Usa Recuperar pago para consultar el mismo intento.']);
     }
 
-    public function result(Request $request)
+    public function guestOrder(Request $request, string $token, GuestOrderAccess $access)
     {
-        // Query parameters never change an order or establish ownership.
-        return view('store.payment-result', ['result' => $request->route('result')]);
+        $grant = $access->find($token);
+        abort_unless($grant, 404);
+        $grant->forceFill(['last_used_at' => now()])->save();
+
+        return response()->view('store.guest-order', ['order' => $grant->order, 'metaRobots' => 'noindex,nofollow,noarchive', 'canonical' => route('home')])
+            ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')->header('Expires', '0')->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function result(Request $request, GuestOrderAccess $access)
+    {
+        return view('store.payment-result', ['result' => $request->route('result'),
+            'orderUrl' => $request->user() ? null : $access->sessionUrl($request->session()->get('_guest_order_access_token'))]);
     }
 }

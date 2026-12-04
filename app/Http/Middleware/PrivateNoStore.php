@@ -10,7 +10,7 @@ class PrivateNoStore
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->is('housekeeping', 'housekeeping/*')) {
+        if (! $request->is('housekeeping', 'housekeeping/*', 'checkout', 'checkout/mercadopago/*', 'pedido/consulta/*', 'mi-cuenta/*')) {
             return $next($request);
         }
 

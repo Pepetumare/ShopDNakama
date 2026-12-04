@@ -2,11 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\CheckoutController;
 use App\Models\Category;
 use App\Models\CheckoutAttempt;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\GuestOrderAccess;
+use App\Services\ShoppingCart;
+use App\Services\StockReservations;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
@@ -42,15 +47,17 @@ class StockReservationConcurrencyTest extends TestCase
         foreach ($buyers as $buyer) {
             $buyer->cart()->create()->items()->create(['product_id' => $product->id, 'quantity' => 1]);
             if ($sameAttempt) {
-                $request = \Illuminate\Http\Request::create('/checkout');
+                $request = Request::create('/checkout');
                 $request->setUserResolver(fn () => $buyer);
-                $view = app(\App\Http\Controllers\CheckoutController::class)->index(
-                    $request, app(\App\Services\ShoppingCart::class), app(\App\Services\StockReservations::class)
+                $view = app(CheckoutController::class)->index(
+                    $request, app(ShoppingCart::class), app(StockReservations::class),
+                    app(GuestOrderAccess::class)
                 );
                 $token = $view->getData()['attempt']->token;
                 for ($i = 0; $i < 2; $i++) {
                     $workers[] = new Process([PHP_BINARY, base_path('tests/Support/reservation-worker.php'), (string) $buyer->id, $token], base_path(), timeout: 30);
                 }
+
                 continue;
             }
             $workers[] = new Process([PHP_BINARY, base_path('tests/Support/reservation-worker.php'), (string) $buyer->id], base_path(), timeout: 30);

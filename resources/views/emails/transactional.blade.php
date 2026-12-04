@@ -300,6 +300,15 @@
 
                             @endswitch
 
+                            @if (!empty($data['order_url']))
+                                <p style="text-align:center;margin:28px 0">
+                                    <a href="{{ $data['order_url'] }}" style="display:inline-block;background:#087b39;color:#fff;text-decoration:none;padding:14px 22px;border-radius:8px;font-weight:bold">
+                                        Consultar mi pedido
+                                    </a>
+                                </p>
+                                <p style="font-size:12px;color:#596257">Este enlace privado vence en 90 días. No lo compartas con otras personas.</p>
+                            @endif
+
                             <!-- DESPEDIDA -->
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
                                 style="margin-top:32px;border-top:1px solid #e1e7df">

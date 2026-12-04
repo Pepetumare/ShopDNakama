@@ -24,6 +24,14 @@ class TransactionalNotifications
             ? $type.':'.$order->id
             : $type.':'.hash('sha256', strtolower($recipient).':'.json_encode($data));
 
+        if ($existing = TransactionalNotification::where('unique_key', $key)->first()) {
+            return $existing;
+        }
+
+        if ($order && $order->user_id === null && ! isset($data['order_url'])) {
+            $data['order_url'] = app(GuestOrderAccess::class)->issue($order)['url'];
+        }
+
         $notification = TransactionalNotification::firstOrCreate(
             ['unique_key' => $key],
             ['order_id' => $order?->id, 'recipient' => $recipient, 'type' => $type, 'status' => 'queued',

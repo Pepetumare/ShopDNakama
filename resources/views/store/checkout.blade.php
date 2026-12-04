@@ -10,13 +10,19 @@
 <input type="hidden" name="resume" value="1">
 <section class="checkout-fields"><h2>Ya tienes un pedido iniciado</h2>
 <p>Recupera el mismo intento para continuar si la reserva sigue vigente.</p>
-<a href="{{ route('account.orders.show', $attempt->order_id) }}">Ver pedido</a></section>
+@if($orderUrl)<a href="{{ $orderUrl }}">Consultar estado del pedido</a>@endif
+@if(auth()->check())<a href="{{ route('account.orders.show', $attempt->order_id) }}">Ver pedido en Mi cuenta</a>@endif
+</section>
 <aside class="cart-totals">
 <button class="shop-button red" type="submit" :disabled="sending" x-text="sending ? 'Verificando…' : 'Recuperar pago'">Recuperar pago</button>
 </aside>
 @else
 <section class="checkout-fields"><h2>Datos del cliente</h2>
-@foreach(['customer_name' => ['Nombre', auth()->user()->name], 'customer_email' => ['Email', auth()->user()->email], 'customer_phone' => ['Teléfono', '']] as $field => [$label, $value])
+@unless(auth()->check())
+<p>Continúa como invitado, sin crear una cuenta. Recibirás el acceso privado a tu pedido por correo.</p>
+<p><a href="{{ route('login') }}">¿Ya tienes cuenta? Inicia sesión</a></p>
+@endunless
+@foreach(['customer_name' => ['Nombre completo', auth()->user()?->name ?? ''], 'customer_email' => ['Correo electrónico', auth()->user()?->email ?? ''], 'customer_phone' => ['Teléfono', '']] as $field => [$label, $value])
 <label for="{{ $field }}">{{ $label }}</label><input id="{{ $field }}" name="{{ $field }}" type="{{ $field === 'customer_email' ? 'email' : ($field === 'customer_phone' ? 'tel' : 'text') }}" value="{{ old($field, $value) }}" maxlength="{{ $field === 'customer_phone' ? 50 : 255 }}" required>
 @endforeach
 <h2>Entrega</h2><label for="delivery_type">Tipo de entrega</label><select id="delivery_type" name="delivery_type"><option value="despacho">Despacho a domicilio</option></select>
