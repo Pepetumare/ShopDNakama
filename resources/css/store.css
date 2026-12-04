@@ -991,6 +991,7 @@ transition:none!important}
 .nav-dropdown-trigger,.account-menu-trigger{display:flex;align-items:stretch}
 .nav-dropdown-trigger>a{display:flex;align-items:center}
 .dropdown-toggle{display:none;border:0;background:transparent;color:inherit;cursor:pointer;align-items:center;justify-content:center;min-width:40px;padding:0 10px;font-size:16px}
+.dropdown-toggle::after{display:none!important}
 .nav-dropdown-panel,.account-dropdown-panel{display:none;position:absolute;z-index:30;top:100%;left:0;min-width:220px;max-width:min(300px,calc(100vw - 24px));max-height:min(65vh,420px);overflow-y:auto;padding:7px;background:#fff;color:var(--ink);border:1px solid #d7e3d9;border-top:3px solid var(--yellow);border-radius:0 0 8px 8px;box-shadow:0 10px 24px #10231924}
 .nav-dropdown-panel.is-open,.account-dropdown-panel.is-open{display:grid}
 .nav-dropdown-panel a,.account-dropdown-panel a,.account-dropdown-panel button{display:block;width:100%;padding:9px 12px;border:0;border-radius:5px;background:transparent;color:var(--ink);text-align:left;font-size:14px;font-weight:600;line-height:1.35;white-space:normal}
@@ -1006,6 +1007,7 @@ transition:none!important}
  .nav-dropdown-trigger>a{flex:1}
  .dropdown-toggle{display:flex;color:white}
  .account-menu-trigger .dropdown-toggle{color:var(--ink);min-width:26px;padding:0}
+ .account-menu-trigger .dropdown-toggle span{display:inline}
  .nav-dropdown-panel{position:static;min-width:0;max-width:none;max-height:40vh;margin:0 8px 6px 16px;border-top:0;border-left:3px solid var(--yellow);border-radius:0 0 6px 6px;box-shadow:none;background:#ffffff12;color:white}
  .nav-dropdown-panel a{color:white;font-size:15px}
  .nav-dropdown-panel a:hover{background:#ffffff20;color:var(--yellow)}

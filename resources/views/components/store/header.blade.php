@@ -8,7 +8,7 @@
         <a href="{{ route('home') }}" class="brand" aria-label="Shop D. Nakama, inicio"><x-store.art :x="30" :y="42" :w="113" :h="113" label="Logo Shop D. Nakama" class="brand-logo"/><span><strong>SHOP D. <em>NAKAMA</em></strong><small>Anime · Manga · Figuras · Merch · Cultura Geek</small></span></a>
         <form action="{{ route('catalogo') }}" method="get" class="search-box"><label for="search" class="visually-hidden">Buscar productos</label><input id="search" name="q" value="{{ request('q') }}" placeholder="¿Qué estás buscando nakama?" type="search"><button aria-label="Buscar"><x-store.icon name="search" /></button></form>
         <div class="header-actions">
-            <div class="account-menu-wrapper" @mouseenter="accountMenu = true" @mouseleave="accountMenu = false" @focusin="accountMenu = true" @focusout="if (!$el.contains($event.relatedTarget)) accountMenu = false" @click.outside="accountMenu = false">
+            <div class="account-menu-wrapper" @mouseenter="if (window.innerWidth > 767) accountMenu = true" @mouseleave="if (window.innerWidth > 767) accountMenu = false" @focusin="if (!$event.target.closest('.dropdown-toggle')) accountMenu = true" @focusout="if (!$el.contains($event.relatedTarget)) accountMenu = false" @click.outside="accountMenu = false">
                 <div class="account-menu-trigger"><a href="{{ auth()->check() ? route('account.index') : route('login') }}"><x-store.icon name="user" size="28"/><span>Mi cuenta</span></a><button class="dropdown-toggle account-dropdown-toggle" type="button" aria-label="Mostrar accesos de Mi cuenta" aria-controls="account-quick-links" :aria-expanded="accountMenu" @click.stop="accountMenu = !accountMenu"><span aria-hidden="true">▾</span></button></div>
                 <div id="account-quick-links" class="account-dropdown-panel" :class="{ 'is-open': accountMenu }">
                     @auth
@@ -33,7 +33,7 @@
         <button class="mobile-menu" @click="open = !open" :aria-expanded="open" aria-controls="store-navigation"><x-store.icon name="menu"/> Menú</button>
         <div id="store-navigation" class="nav-links" :class="{ 'is-open': open }">
             <a href="{{ route('home') }}" @class(['active' => request()->routeIs('home')]) @click="open = false">⌂ Inicio</a>
-            <div class="nav-dropdown" @mouseenter="catalogMenu = true" @mouseleave="catalogMenu = false" @focusin="catalogMenu = true" @focusout="if (!$el.contains($event.relatedTarget)) catalogMenu = false" @click.outside="catalogMenu = false">
+            <div class="nav-dropdown" @mouseenter="if (window.innerWidth > 767) catalogMenu = true" @mouseleave="if (window.innerWidth > 767) catalogMenu = false" @focusin="if (!$event.target.closest('.dropdown-toggle')) catalogMenu = true" @focusout="if (!$el.contains($event.relatedTarget)) catalogMenu = false" @click.outside="catalogMenu = false">
                 <div class="nav-dropdown-trigger"><a href="{{ route('catalogo') }}" @class(['active' => request()->routeIs('catalogo')]) @click="open = false">Catálogo</a><button class="dropdown-toggle catalog-dropdown-toggle" type="button" aria-label="Mostrar categorías del catálogo" aria-controls="catalog-quick-links" :aria-expanded="catalogMenu" @click.stop="catalogMenu = !catalogMenu"><span aria-hidden="true">▾</span></button></div>
                 <div id="catalog-quick-links" class="nav-dropdown-panel" :class="{ 'is-open': catalogMenu }">
                     <a href="{{ route('catalogo') }}" @click="open = false">Ver todo el catálogo</a>
