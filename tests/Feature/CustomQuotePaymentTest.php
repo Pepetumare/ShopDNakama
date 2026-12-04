@@ -89,7 +89,7 @@ class CustomQuotePaymentTest extends StoreTestCase
             $quote->update(['status' => $status]);
             $response = $this->get(route('account.custom-requests.show', $quote))->assertOk()->assertSee('$10.000')->assertDontSee('NOTA_INTERNA_PRIVADA');
             if ($status === 'quoted') {
-                $response->assertSee('Aceptar cotización y pagar')->assertSee('Rechazar cotización')->assertSee('$13.990');
+                $response->assertSee('Aceptar cotización y pagar')->assertSee('Rechazar cotización')->assertSee('Por pagar')->assertSee('$10.000');
             } else {
                 $response->assertDontSee('Aceptar cotización y pagar')->assertDontSee('Rechazar cotización');
             }
@@ -142,11 +142,11 @@ class CustomQuotePaymentTest extends StoreTestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_acceptance_uses_database_price_and_configured_shipping_and_creates_pending_lot(): void
+    public function test_acceptance_uses_database_price_without_shipping_and_creates_pending_lot(): void
     {
         $quote = $this->quote();
         $product = $this->product();
-        $this->mp->shouldReceive('createPreference')->once()->withArgs(fn (Order $order) => $order->custom_request_id === $quote->id && $order->items->count() === 1 && (float) $order->total === 13990.0)->andReturn(['id' => 'custom-pref', 'url' => 'https://www.mercadopago.cl/custom-checkout']);
+        $this->mp->shouldReceive('createPreference')->once()->withArgs(fn (Order $order) => $order->custom_request_id === $quote->id && $order->items->count() === 1 && (float) $order->shipping_cost === 0.0 && $order->shipping_payment_method === Order::SHIPPING_PAYMENT_ON_DELIVERY && (float) $order->total === 10000.0)->andReturn(['id' => 'custom-pref', 'url' => 'https://www.mercadopago.cl/custom-checkout']);
         $this->actingAs($quote->user)->post(route('account.custom-requests.accept', $quote), $this->delivery(['quoted_price' => 1, 'price' => 1, 'total' => 1, 'shipping_cost' => 0, 'payment_status' => 'paid', 'user_id' => 999]))->assertSessionHasNoErrors()->assertRedirect();
         $order = $quote->order()->firstOrFail();
         $this->assertSame($quote->user_id, $order->user_id);
@@ -154,8 +154,9 @@ class CustomQuotePaymentTest extends StoreTestCase
         $this->assertSame('pending', $order->payment_status);
         $this->assertSame('mercadopago', $order->payment_method);
         $this->assertSame('10000.00', $order->subtotal);
-        $this->assertSame('3990.00', $order->shipping_cost);
-        $this->assertSame('13990.00', $order->total);
+        $this->assertSame('0.00', $order->shipping_cost);
+        $this->assertSame(Order::SHIPPING_PAYMENT_ON_DELIVERY, $order->shipping_payment_method);
+        $this->assertSame('10000.00', $order->total);
         $this->assertSame('Calle Nakama 123', $order->shipping_address_line1);
         $this->assertSame('custom-pref', $order->mercadopago_preference_id);
         $this->assertDatabaseHas('transactional_notifications', ['order_id' => $order->id, 'type' => 'order_pending']);

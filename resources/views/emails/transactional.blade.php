@@ -265,6 +265,34 @@
                                                 </td>
                                             </tr>
 
+                                            @if (array_key_exists('total', $data) && $data['total'] !== null)
+                                                <tr>
+                                                    <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">Productos</td>
+                                                    <td align="right" style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">${{ number_format((float) ($data['subtotal'] ?? 0), 0, ',', '.') }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">Envío</td>
+                                                    <td align="right" style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">
+                                                        @if(($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)
+                                                            Por pagar
+                                                        @else
+                                                            ${{ number_format((float) ($data['shipping_cost'] ?? 0), 0, ',', '.') }}
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">Descuentos</td>
+                                                    <td align="right" style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">−${{ number_format((float) ($data['discount_total'] ?? 0), 0, ',', '.') }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">{{ ($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY ? 'Importe de productos en Shop D. Nakama' : 'Total del pedido' }}</td>
+                                                    <td align="right" style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">${{ number_format((float) $data['total'], 0, ',', '.') }}</td>
+                                                </tr>
+                                                @if(($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)
+                                                    <tr><td colspan="2" style="padding:14px 16px;font-size:13px">El importe del pedido corresponde a los productos. El transporte se paga directamente a la empresa transportista al recibir o retirar el pedido.</td></tr>
+                                                @endif
+                                            @endif
+
                                             <tr>
                                                 <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">
                                                     🚢 Estado

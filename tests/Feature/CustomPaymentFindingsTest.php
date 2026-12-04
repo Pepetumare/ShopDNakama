@@ -59,7 +59,7 @@ class CustomPaymentFindingsTest extends StoreTestCase
     {
         return ['id' => $id, 'init_point' => 'https://www.mercadopago.cl/'.$id, 'external_reference' => $order->number,
             'metadata' => ['order_id' => $order->id, 'custom_payment_intent' => $order->customPaymentIntent->token],
-            'collector_id' => 42, 'items' => $order->customPaymentIntent->snapshot['items'], 'shipments' => ['cost' => 3990]];
+            'collector_id' => 42, 'items' => $order->customPaymentIntent->snapshot['items'], 'shipments' => ['cost' => (float) $order->shipping_cost]];
     }
 
     private function payment(Order $order, string $status = 'approved', string $id = '881', string $preference = 'finding-pref'): array

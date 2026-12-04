@@ -58,6 +58,11 @@ class SendTransactionalNotification implements ShouldQueue
                 'name' => $order?->customer_name,
                 'status' => $order?->status_label,
                 'payment_status' => $order?->payment_status_label,
+                'subtotal' => $order?->subtotal,
+                'shipping_cost' => $order?->shipping_cost,
+                'shipping_payment_method' => $order?->shipping_payment_method,
+                'discount_total' => $order?->discount_total,
+                'total' => $order?->total,
             ], $notification->payload ?? []);
             if (in_array($notification->type, ['verify_email', 'password_reset'], true)) {
                 $data = array_merge($data, $this->accountLinkData($notification));

@@ -68,8 +68,13 @@ class PaymentShippingAmountTest extends StoreTestCase
         $quote = $buyer->customRequests()->create(['customer_name' => 'Test', 'customer_email' => $buyer->email,
             'product_type' => 'mug', 'quantity' => 1, 'status' => 'quoted', 'quoted_price' => 10000]);
         $order = app(CustomQuoteCheckout::class)->orderFor($quote, $buyer, ['shipping_address_line1' => 'Test', 'shipping_city' => 'Test', 'shipping_region' => 'Test']);
-        $order->forceFill(['mercadopago_preference_id' => 'pref-test'])->save();
-        $order->customPaymentIntent()->update(['state' => 'ready', 'preference_id' => 'pref-test']);
+        $order->forceFill(['shipping_cost' => 3990, 'shipping_payment_method' => null, 'total' => 13990,
+            'mercadopago_preference_id' => 'pref-test'])->save();
+        $intent = $order->customPaymentIntent()->firstOrFail();
+        $snapshot = $intent->snapshot;
+        $snapshot['shipping_cents'] = 399000;
+        $snapshot['total_cents'] = 1399000;
+        $intent->update(['state' => 'ready', 'preference_id' => 'pref-test', 'snapshot' => $snapshot]);
         $service = app(PaymentReconciliation::class);
         $this->fakePayment($order, 10000, null, 13990);
         $this->assertSame(422, $service->verify('321', 'test', (string) Str::uuid())['http']);

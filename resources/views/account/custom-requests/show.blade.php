@@ -9,9 +9,17 @@
 @php($verifying = $customRequest->order && (in_array($intent?->state, ['sending', 'reconciliation_required'], true) || (! $intent && ! $customRequest->order->mercadopago_preference_id) || $customRequest->order->hasCustomPaymentHold()))
 @php($payable = ! $customRequest->order || (in_array($customRequest->order->status, ['pending', 'pendiente'], true) && in_array($customRequest->order->payment_status, ['pending', 'pendiente', 'rejected', 'rechazado', 'cancelled'], true)))
 @if($customRequest->status === 'quoted' && (float) $customRequest->quoted_price > 0 && $payable && ! $verifying)
-    @php($shipping = $customRequest->order?->shipping_cost ?? max(0, (int) config('services.mercadopago.shipping_cost')))
+    @php($shippingIsOnDelivery = $customRequest->order ? $customRequest->order->shipping_payment_method === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY : true)
+    @php($shipping = $customRequest->order?->shipping_cost ?? 0)
     <h3>Aceptar cotización</h3>
-    <dl class="account-order-details"><div><dt>Cotización base</dt><dd><x-store.price :amount="$customRequest->effective_base_quoted_price"/></dd></div>@if($customRequest->design_assistance)<div><dt>Diseño asistido</dt><dd><x-store.price :amount="$customRequest->design_assistance_fee"/></dd></div>@endif<div><dt>Despacho</dt><dd><x-store.price :amount="$shipping"/></dd></div><div><dt>Total a pagar</dt><dd><x-store.price :amount="(float) $customRequest->quoted_price + (float) $shipping"/></dd></div></dl>
+    <dl class="account-order-details"><div><dt>Cotización base</dt><dd><x-store.price :amount="$customRequest->effective_base_quoted_price"/></dd></div>@if($customRequest->design_assistance)<div><dt>Diseño asistido</dt><dd><x-store.price :amount="$customRequest->design_assistance_fee"/></dd></div>@endif<div><dt>Envío</dt><dd>
+        @if($shippingIsOnDelivery)
+            Por pagar
+        @else
+            <x-store.price :amount="$shipping"/>
+        @endif
+    </dd></div><div><dt>{{ $shippingIsOnDelivery ? 'Total a pagar ahora' : 'Total acordado' }}</dt><dd><x-store.price :amount="$customRequest->order?->total ?? $customRequest->quoted_price"/></dd></div></dl>
+    @if($shippingIsOnDelivery)<p>El costo del transporte no está incluido. Se paga directamente a la empresa transportista al recibir o retirar el pedido.</p>@endif
     <form method="post" action="{{ route('account.custom-requests.accept', $customRequest) }}" class="checkout-fields">
         @csrf
         @unless($customRequest->order)

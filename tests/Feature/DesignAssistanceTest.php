@@ -123,7 +123,7 @@ class DesignAssistanceTest extends StoreTestCase
         $this->assertSame('12500.00', $request->fresh()->quoted_price);
         $this->patch(route('housekeeping.custom-requests.update', $request), ['status' => 'quoted', 'quoted_price' => 10000])->assertSessionHasErrors('quoted_price');
         $this->patch(route('housekeeping.custom-requests.update', $request), ['status' => 'quoted', 'base_quoted_price' => 9999999999.99])->assertSessionHasErrors('base_quoted_price');
-        $this->actingAs($owner)->get(route('account.custom-requests.show', $request))->assertOk()->assertSee('$12.000')->assertSee('$500')->assertSee('$16.490');
+        $this->actingAs($owner)->get(route('account.custom-requests.show', $request))->assertOk()->assertSee('$12.000')->assertSee('$500')->assertSee('Por pagar')->assertSee('$12.500');
     }
 
     public function test_order_and_real_mercadopago_sdk_payload_charge_service_once_using_only_server_totals(): void
@@ -148,16 +148,18 @@ class DesignAssistanceTest extends StoreTestCase
             $this->actingAs($owner)->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana', 'design_assistance' => false, 'design_assistance_fee' => 0, 'quoted_price' => 1, 'total' => 1, 'shipping_cost' => 0])->assertSessionHasNoErrors()->assertRedirect('https://www.mercadopago.cl/assisted-checkout');
             $order = $request->order()->firstOrFail();
             $this->assertSame('10500.00', $order->subtotal);
-            $this->assertSame('14490.00', $order->total);
+            $this->assertSame('10500.00', $order->total);
             $this->assertCount(2, $order->items);
             $this->assertSame('10000.00', $order->items[0]->line_total);
             $this->assertSame('500.00', $order->items[1]->line_total);
-            $this->assertEquals(14490, array_sum(array_map(fn ($item) => $item['unit_price'] * $item['quantity'], $payload['items'])) + $payload['shipments']['cost']);
+            $this->assertSame('pay_on_delivery', $order->shipping_payment_method);
+            $this->assertSame(0.0, (float) $payload['shipments']['cost']);
+            $this->assertEquals(10500, array_sum(array_map(fn ($item) => $item['unit_price'] * $item['quantity'], $payload['items'])) + $payload['shipments']['cost']);
             $this->assertSame('Diseño asistido por Shop D. Nakama', $payload['items'][1]['title']);
             $this->post(route('account.custom-requests.accept', $request))->assertRedirect('https://www.mercadopago.cl/assisted-checkout');
             $this->assertDatabaseCount('orders', 1);
             $this->assertDatabaseCount('order_items', 2);
-            $this->get(route('account.orders.show', $order))->assertOk()->assertSee('Diseño asistido por Shop D. Nakama')->assertSee('$14.490');
+            $this->get(route('account.orders.show', $order))->assertOk()->assertSee('Diseño asistido por Shop D. Nakama')->assertSee('$10.500')->assertSee('Por pagar');
             $this->actingAs($admin)->patch(route('housekeeping.custom-requests.update', $request), ['status' => 'quoted', 'base_quoted_price' => 11000])->assertSessionHasErrors('quoted_price');
             $this->assertSame('10500.00', $request->fresh()->quoted_price);
         } finally {
@@ -174,11 +176,11 @@ class DesignAssistanceTest extends StoreTestCase
         $this->assertSame(0, $request->fresh()->design_assistance_fee);
         $this->assertNull($request->base_quoted_price);
         $this->assertSame('10000.00', $request->effective_base_quoted_price);
-        $this->actingAs($owner)->get(route('account.custom-requests.show', $request))->assertOk()->assertSee('Diseño asistido: No')->assertSee('$13.990');
+        $this->actingAs($owner)->get(route('account.custom-requests.show', $request))->assertOk()->assertSee('Diseño asistido: No')->assertSee('Por pagar')->assertSee('$10.000');
         $this->mock(MercadoPagoService::class)->shouldReceive('createPreference')->once()->andReturn(['id' => 'old-pref', 'url' => 'https://www.mercadopago.cl/old']);
         $this->post(route('account.custom-requests.accept', $request), ['shipping_address_line1' => 'Nakama 123', 'shipping_city' => 'Santiago', 'shipping_region' => 'Metropolitana'])->assertSessionHasNoErrors();
         $order = $request->order()->firstOrFail();
-        $this->assertSame('13990.00', $order->total);
+        $this->assertSame('10000.00', $order->total);
         $this->assertCount(1, $order->items);
     }
 }

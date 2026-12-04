@@ -77,15 +77,21 @@ class MercadoPagoCheckoutTest extends StoreTestCase
         $product = $this->product(['sale_price' => 10000]);
         $this->post('/carrito', ['product_id' => $product->id, 'quantity' => 2]);
         $product->update(['sale_price' => 9000]);
-        $this->get('/checkout')->assertOk()->assertSee('Pagar con Mercado Pago')->assertViewHas('subtotal', 18000);
+        $this->get('/carrito')->assertOk()->assertSee('Envío')->assertSee('Por pagar')->assertSee('Total a pagar ahora')
+            ->assertSee('El costo del transporte no está incluido en esta compra.');
+        $this->get('/checkout')->assertOk()->assertSee('Pagar con Mercado Pago')->assertSee('Envío')->assertSee('Por pagar')
+            ->assertSee('Total a pagar ahora')->assertSee('El costo del transporte no está incluido en esta compra.')
+            ->assertViewHas('subtotal', 18000);
         $this->mock(MercadoPagoService::class, function (MockInterface $mock) {
             $mock->shouldReceive('createPreference')->once()->withArgs(function (Order $order) {
                 return $order->status === 'pending' && $order->payment_status === 'pending'
-                    && (float) $order->total === 21990.0 && (float) $order->items->first()->unit_price === 9000.0;
+                    && (float) $order->shipping_cost === 0.0 && $order->shipping_payment_method === Order::SHIPPING_PAYMENT_ON_DELIVERY
+                    && (float) $order->total === 18000.0 && (float) $order->items->first()->unit_price === 9000.0;
             })->andReturn(['id' => 'pref-1', 'url' => 'https://www.mercadopago.cl/test']);
         });
         $this->submit(['total' => 1, 'subtotal' => 1, 'shipping_cost' => 0, 'payment_status' => 'paid', 'price' => 1])->assertRedirect();
-        $this->assertDatabaseHas('orders', ['status' => 'pending', 'payment_status' => 'pending', 'total' => 21990, 'mercadopago_preference_id' => 'pref-1']);
+        $this->assertDatabaseHas('orders', ['status' => 'pending', 'payment_status' => 'pending', 'shipping_cost' => 0,
+            'shipping_payment_method' => Order::SHIPPING_PAYMENT_ON_DELIVERY, 'total' => 18000, 'mercadopago_preference_id' => 'pref-1']);
         $this->assertSame(8, $product->fresh()->stock);
         $this->assertDatabaseHas('stock_reservations', ['product_id' => $product->id, 'quantity' => 2, 'status' => 'active']);
         $this->assertDatabaseHas('transactional_notifications', ['order_id' => Order::firstOrFail()->id, 'type' => 'order_pending']);

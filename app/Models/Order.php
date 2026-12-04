@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class Order extends Model
 {
+    public const SHIPPING_PAYMENT_ON_DELIVERY = 'pay_on_delivery';
+
     public const STATUSES = ['pending' => 'Pendiente', 'pendiente' => 'Pendiente', 'confirmed' => 'Confirmado', 'confirmado' => 'Confirmado', 'preparando' => 'Preparando', 'enviado' => 'Enviado', 'entregado' => 'Entregado', 'cancelado' => 'Cancelado'];
 
     public const PAYMENT_STATUSES = ['pending' => 'Pendiente de pago', 'paid' => 'Pagado', 'rejected' => 'Rechazado', 'refunded' => 'Reembolsado', 'cancelled' => 'Cancelado', 'pendiente' => 'Pendiente de pago', 'pagado' => 'Pagado', 'rechazado' => 'Rechazado', 'reembolsado' => 'Reembolsado'];
@@ -33,7 +35,7 @@ class Order extends Model
         }
     }
 
-    protected $fillable = ['number', 'user_id', 'customer_name', 'customer_email', 'customer_phone', 'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_region', 'shipping_postal_code', 'shipping_country', 'status', 'payment_method', 'payment_status', 'subtotal', 'shipping_cost', 'discount_total', 'total'];
+    protected $fillable = ['number', 'user_id', 'customer_name', 'customer_email', 'customer_phone', 'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_region', 'shipping_postal_code', 'shipping_country', 'status', 'payment_method', 'payment_status', 'subtotal', 'shipping_cost', 'shipping_payment_method', 'discount_total', 'total'];
 
     protected $attributes = ['status' => 'pendiente', 'payment_status' => 'pendiente'];
 

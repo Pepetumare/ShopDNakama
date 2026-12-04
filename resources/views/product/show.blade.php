@@ -42,7 +42,7 @@
     <section class="product-information" aria-label="Información del producto">
         <details open><summary>Descripción</summary><div class="product-long-description"><p>{{ $product->description ?: $product->short_description ?: 'Próximamente más información de este producto.' }}</p></div></details>
         <details><summary>Características</summary><div><dl><div><dt>Categoría</dt><dd>{{ $category }}</dd></div>@if($product->product_type)<div><dt>Tipo de producto</dt><dd>{{ $product->product_type }}</dd></div>@endif</dl></div></details>
-        <details><summary>Envíos</summary><div><p>Tu pedido llega donde estés. La cobertura, el costo y el plazo de despacho se confirmarán cuando la tienda habilite las compras.</p></div></details>
+        <details><summary>Envíos</summary><div><p>El envío es por pagar: el costo del transporte no está incluido en la compra y se paga directamente a la empresa transportista al recibir o retirar el pedido, según la disponibilidad y las condiciones del servicio.</p></div></details>
         <details><summary>Cambios y devoluciones</summary><div><p>Las condiciones de cambios y devoluciones se informarán antes de habilitar las compras.</p></div></details>
     </section>
     <section class="product-related" aria-label="Productos relacionados">

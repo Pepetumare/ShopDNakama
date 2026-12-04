@@ -36,7 +36,7 @@ class Aud001AdversarialReviewTest extends StoreTestCase
         return ['id' => $id, 'init_point' => 'https://www.mercadopago.cl/audit/'.$id,
             'external_reference' => $order->number, 'collector_id' => 42,
             'metadata' => ['order_id' => $order->id, 'custom_payment_intent' => $intent->token],
-            'items' => $intent->snapshot['items'], 'shipments' => ['cost' => 3990]];
+            'items' => $intent->snapshot['items'], 'shipments' => ['cost' => (float) $order->shipping_cost]];
     }
 
     public function test_old_early_approved_payment_remains_scheduled_after_recovery_and_transient_payment_read_failure(): void

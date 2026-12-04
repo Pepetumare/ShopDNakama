@@ -30,8 +30,8 @@ class CustomQuoteCheckout
                     throw ValidationException::withMessages([$field => 'Completa los datos de despacho para continuar.']);
                 }
             }
-            $shipping = max(0, (int) config('services.mercadopago.shipping_cost'));
-            $totalCents = $this->cents($quote->quoted_price) + $shipping * 100;
+            $shipping = 0;
+            $totalCents = $this->cents($quote->quoted_price);
             if ($totalCents > 999999999999) {
                 throw ValidationException::withMessages(['quote' => 'El total con despacho supera el monto permitido. Solicita una revisión de la cotización.']);
             }
@@ -40,6 +40,7 @@ class CustomQuoteCheckout
                 'customer_phone' => $delivery['customer_phone'] ?? $quote->customer_phone,
                 'shipping_country' => 'Chile', 'status' => 'pending', 'payment_status' => 'pending',
                 'payment_method' => 'mercadopago', 'subtotal' => $quote->quoted_price, 'shipping_cost' => $shipping,
+                'shipping_payment_method' => Order::SHIPPING_PAYMENT_ON_DELIVERY,
                 'discount_total' => 0, 'total' => $totalCents / 100,
             ]));
             $order->forceFill(['delivery_type' => 'despacho'])->save();

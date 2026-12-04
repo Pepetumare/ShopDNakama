@@ -107,7 +107,7 @@ class CheckoutController extends Controller
 
     private function shippingCost(): int
     {
-        return max(0, (int) config('services.mercadopago.shipping_cost'));
+        return 0;
     }
 
     private function cartHash(array $lines): string
@@ -218,8 +218,8 @@ class CheckoutController extends Controller
             $order = Order::create(array_merge($data, ['user_id' => $identity['user_id'],
                 'shipping_country' => 'Chile', 'status' => 'pending', 'payment_status' => 'pending',
                 'payment_method' => 'mercadopago', 'subtotal' => $subtotal / 100,
-                'shipping_cost' => $this->shippingCost(), 'discount_total' => 0,
-                'total' => $subtotal / 100 + $this->shippingCost()]));
+                'shipping_cost' => $this->shippingCost(), 'shipping_payment_method' => Order::SHIPPING_PAYMENT_ON_DELIVERY,
+                'discount_total' => 0, 'total' => $subtotal / 100]));
             $order->forceFill(['delivery_type' => 'despacho'])->save();
             $order->items()->createMany($lines);
             $reservations->reserve($order, $lines);

@@ -69,7 +69,7 @@ class CustomPaymentRecoveryTest extends StoreTestCase
         return ['id' => $id, 'init_point' => 'https://www.mercadopago.cl/checkout/'.$id,
             'external_reference' => $order->number, 'collector_id' => 42,
             'metadata' => ['order_id' => $order->id] + ($intent->legacy ? [] : ['custom_payment_intent' => $intent->token]),
-            'items' => $intent->snapshot['items'], 'shipments' => ['cost' => 3990]];
+            'items' => $intent->snapshot['items'], 'shipments' => ['cost' => (float) $order->shipping_cost]];
     }
 
     private function uncertain(Order $order, ?string $id = null): void
@@ -111,7 +111,7 @@ class CustomPaymentRecoveryTest extends StoreTestCase
             $this->assertSame('POST', $request->method());
             $this->assertSame($order->number, $request['external_reference']);
             $this->assertCount(2, array_unique(array_column($request['items'], 'id')));
-            $this->assertEquals(14490, array_sum(array_map(fn ($line) => $line['unit_price'] * $line['quantity'], $request['items'])) + $request['shipments']['cost']);
+            $this->assertEquals((float) $order->total, array_sum(array_map(fn ($line) => $line['unit_price'] * $line['quantity'], $request['items'])) + $request['shipments']['cost']);
 
             return Http::response(['id' => 'pref-one', 'init_point' => 'https://www.mercadopago.cl/checkout/pref-one'], 201);
         });
@@ -281,7 +281,7 @@ class CustomPaymentRecoveryTest extends StoreTestCase
     #[TestWith(['items.0.quantity', 2])]
     #[TestWith(['items.1.unit_price', 0])]
     #[TestWith(['items.1.id', 'wrong-design-line'])]
-    #[TestWith(['shipments.cost', 0])]
+    #[TestWith(['shipments.cost', 3990])]
     #[TestWith(['total_amount', 1])]
     public function test_candidate_identity_and_every_commercial_component_must_match(string $path, mixed $value): void
     {

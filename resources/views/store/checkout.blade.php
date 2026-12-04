@@ -31,7 +31,8 @@
 @endforeach
 </section><aside class="cart-totals"><h2>Resumen de tu pedido</h2>
 @foreach($lines as $line)<p>{{ $line['product']->name }} × {{ $line['quantity'] }} <strong><x-store.price :amount="$line['subtotal']"/></strong></p>@endforeach
-<dl><div><dt>Subtotal</dt><dd><x-store.price :amount="$subtotal"/></dd></div><div><dt>Despacho</dt><dd><x-store.price :amount="$shipping"/></dd></div><div class="cart-total"><dt>Total</dt><dd><x-store.price :amount="$subtotal + $shipping"/></dd></div></dl>
+<dl><div><dt>Subtotal</dt><dd><x-store.price :amount="$subtotal"/></dd></div><div><dt>Envío</dt><dd>Por pagar</dd></div><div class="cart-total"><dt>Total a pagar ahora</dt><dd><x-store.price :amount="$subtotal"/></dd></div></dl>
+<p>El costo del transporte no está incluido en esta compra. Deberás pagarlo directamente a la empresa transportista al recibir o retirar tu pedido.</p>
 <p>Te redirigiremos a Mercado Pago para completar el pago.</p><button class="shop-button red" type="submit" :disabled="sending" x-text="sending ? 'Procesando…' : 'Pagar con Mercado Pago'">Pagar con Mercado Pago</button>
 </aside>
 @endif

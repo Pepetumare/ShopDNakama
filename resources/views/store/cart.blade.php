@@ -33,8 +33,8 @@
             </div>
             <aside class="cart-totals" aria-label="Resumen del carrito">
                 <h2>Resumen de tu pedido</h2>
-                <dl><div><dt>Subtotal</dt><dd><x-store.price :amount="$total"/></dd></div><div><dt>Despacho</dt><dd>Pendiente de calcular</dd></div><div class="cart-total"><dt>Total</dt><dd><x-store.price :amount="$total"/></dd></div></dl>
-                <p>El total actual no incluye despacho.</p>
+                <dl><div><dt>Subtotal</dt><dd><x-store.price :amount="$total"/></dd></div><div><dt>Envío</dt><dd>Por pagar</dd></div><div class="cart-total"><dt>Total a pagar ahora</dt><dd><x-store.price :amount="$total"/></dd></div></dl>
+                <p>El costo del transporte no está incluido en esta compra. Deberás pagarlo directamente a la empresa transportista al recibir o retirar tu pedido.</p>
                 <a class="shop-button red" href="{{ route('checkout') }}">Continuar compra <x-store.icon name="arrow" size="18"/></a>
             </aside>
         </div>
