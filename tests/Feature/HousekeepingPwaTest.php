@@ -48,7 +48,9 @@ class HousekeepingPwaTest extends TestCase
             ->assertRedirect('/housekeeping');
         $response = $this->get('/housekeeping')->assertOk();
         $response->assertSee('housekeeping.webmanifest', false)
-            ->assertSee('apple-mobile-web-app-capable', false);
+            ->assertSee('apple-mobile-web-app-capable', false)
+            ->assertSee('Lleva Housekeeping en tu teléfono', false)
+            ->assertSee('Instalar Housekeeping', false);
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('no-cache', $response->headers->get('Cache-Control'));
@@ -63,5 +65,17 @@ class HousekeepingPwaTest extends TestCase
         $denied = $this->actingAs(User::factory()->create(['role' => 'user']))
             ->get('/housekeeping')->assertForbidden();
         $this->assertStringContainsString('no-store', $denied->headers->get('Cache-Control'));
+    }
+
+    public function test_install_script_uses_browser_install_events_without_persistent_admin_storage(): void
+    {
+        $script = file_get_contents(resource_path('js/housekeeping-install.js'));
+        $this->assertStringContainsString('beforeinstallprompt', $script);
+        $this->assertStringContainsString('appinstalled', $script);
+        $this->assertStringContainsString('display-mode: standalone', $script);
+        $this->assertStringContainsString('navigator.standalone', $script);
+        $this->assertStringNotContainsString('localStorage', $script);
+        $this->assertStringNotContainsString('caches.open', $script);
+        $this->assertStringNotContainsString('serviceWorker', $script);
     }
 }

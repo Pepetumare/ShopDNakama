@@ -40,5 +40,6 @@
         <footer class="hk-footer">Shop D. Nakama · Housekeeping</footer>
     </div>
 </div>
+@stack('scripts')
 </body>
 </html>
