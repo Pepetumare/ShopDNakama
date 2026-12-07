@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\CategoryIconCatalog;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\StoreTestCase;
@@ -103,6 +104,99 @@ class HousekeepingCatalogTest extends StoreTestCase
         $this->assertNull($category->fresh()->image);
         Storage::disk('public')->assertMissing($path);
         $this->assertDatabaseCount('categories', 1);
+    }
+
+    public function test_category_icon_catalog_has_all_named_assets_prefers_webp_and_falls_back_to_png(): void
+    {
+        $icons = CategoryIconCatalog::all();
+
+        $this->assertCount(36, $icons);
+        $this->assertCount(36, array_filter($icons, fn (array $icon) => $icon['available']));
+        $this->assertSame('Mangas', CategoryIconCatalog::label('mangas'));
+        $this->assertSame('images/iconos/webp/mangas.webp', CategoryIconCatalog::path('mangas'));
+        $this->assertSame('images/iconos/png/mangas.png', CategoryIconCatalog::path('mangas', fn (string $path) => str_ends_with($path, '.png')));
+        $this->assertNull(CategoryIconCatalog::path('../../storage/private'));
+        $this->assertFalse(collect($icons)->contains(fn (array $icon) => $icon['key'] === 'galeria'));
+    }
+
+    public function test_admin_can_choose_package_icon_without_deleting_custom_image_and_render_it_publicly(): void
+    {
+        Storage::disk('public')->put('categories/saved-custom.webp', 'custom image bytes');
+        $category = Category::create(['name' => 'Mangas', 'image' => 'categories/saved-custom.webp']);
+        $data = ['name' => $category->name, 'slug' => $category->slug, 'is_active' => 1, 'sort_order' => 0,
+            'image_source' => 'icon', 'icon_key' => 'mangas'];
+
+        $this->put(route('housekeeping.categories.update', $category), $data)->assertSessionHasNoErrors();
+
+        $category->refresh();
+        $this->assertSame('icon', $category->image_source);
+        $this->assertSame('mangas', $category->icon_key);
+        $this->assertSame('categories/saved-custom.webp', $category->image);
+        Storage::disk('public')->assertExists('categories/saved-custom.webp');
+        $this->get('/')->assertOk()->assertSee('images/iconos/webp/mangas.webp');
+        $this->get(route('housekeeping.categories.index'))->assertOk()->assertSee('images/iconos/webp/mangas.webp');
+        $this->get(route('housekeeping.categories.edit', $category))->assertOk()->assertSee('Mangas');
+
+        $this->put(route('housekeeping.categories.update', $category), array_merge($data, ['image_source' => 'custom', 'icon_key' => '']))
+            ->assertSessionHasNoErrors();
+        $category->refresh();
+        $this->assertSame('custom', $category->image_source);
+        $this->assertNull($category->icon_key);
+        $this->assertSame('categories/saved-custom.webp', $category->image);
+    }
+
+    public function test_admin_can_create_category_with_a_package_icon(): void
+    {
+        $this->get(route('housekeeping.categories.create'))->assertOk()->assertSee('Icono de categoría');
+        $this->post(route('housekeeping.categories.store'), [
+            'name' => 'Mangas con icono', 'is_active' => 1, 'sort_order' => 0,
+            'image_source' => 'icon', 'icon_key' => 'mangas',
+        ])->assertSessionHasNoErrors();
+
+        $category = Category::where('slug', 'mangas-con-icono')->firstOrFail();
+        $this->assertSame('icon', $category->image_source);
+        $this->assertSame('mangas', $category->icon_key);
+        $this->assertNull($category->image);
+        $this->get('/')->assertOk()->assertSee('images/iconos/webp/mangas.webp');
+    }
+
+    public function test_none_mode_uses_placeholder_and_only_removes_saved_file_when_requested(): void
+    {
+        Storage::disk('public')->put('categories/keep-me.png', 'custom image bytes');
+        $category = Category::create(['name' => 'Figuras', 'image' => 'categories/keep-me.png']);
+        $data = ['name' => $category->name, 'slug' => $category->slug, 'is_active' => 1, 'sort_order' => 0,
+            'image_source' => 'none', 'icon_key' => ''];
+
+        $this->put(route('housekeeping.categories.update', $category), $data)->assertSessionHasNoErrors();
+        $category->refresh();
+        $this->assertSame('none', $category->image_source);
+        $this->assertNull($category->icon_key);
+        $this->assertSame('categories/keep-me.png', $category->image);
+        Storage::disk('public')->assertExists('categories/keep-me.png');
+        $this->assertStringContainsString('images/product-placeholder.svg', $category->display_image_url);
+
+        $this->put(route('housekeeping.categories.update', $category), $data + ['remove_image' => 1])->assertSessionHasNoErrors();
+        $this->assertNull($category->fresh()->image);
+        Storage::disk('public')->assertMissing('categories/keep-me.png');
+    }
+
+    public function test_manipulated_icon_keys_and_mixed_image_sources_are_rejected(): void
+    {
+        $this->post(route('housekeeping.categories.store'), [
+            'name' => 'Categoría manipulada', 'is_active' => 1, 'sort_order' => 0,
+            'image_source' => 'icon', 'icon_key' => '../../storage/private',
+        ])->assertSessionHasErrors('icon_key');
+
+        $this->post(route('housekeeping.categories.store'), [
+            'name' => 'Fuentes mezcladas', 'is_active' => 1, 'sort_order' => 0,
+            'image_source' => 'icon', 'icon_key' => 'mangas', 'image' => UploadedFile::fake()->image('custom.png'),
+        ])->assertSessionHasErrors('image');
+
+        $this->post(route('housekeeping.categories.store'), [
+            'name' => 'Fuente inválida', 'is_active' => 1, 'sort_order' => 0, 'image_source' => 'remote',
+        ])->assertSessionHasErrors('image_source');
+
+        $this->assertDatabaseCount('categories', 0);
     }
 
     public function test_product_creation_uploads_images_and_publishes_to_all_public_pages(): void

@@ -3,10 +3,12 @@ import customPreview from './custom-preview';
 import designAssistance from './design-assistance';
 import '../css/custom-preview.css';
 import mangaCollection from './manga-collection';
+import categoryIconPicker from './category-icon-picker';
 
 Alpine.data('mangaCollection', mangaCollection);
 Alpine.data('customPreview', customPreview);
 Alpine.data('designAssistance', designAssistance);
+Alpine.data('categoryIconPicker', categoryIconPicker);
 
 window.Alpine = Alpine;
 Alpine.data('customOrderForm', (product, variant, size, position) => Object.defineProperties({
