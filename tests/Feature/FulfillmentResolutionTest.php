@@ -78,7 +78,7 @@ class FulfillmentResolutionTest extends StoreTestCase
     {
         $order = $this->order();
         $url = route('housekeeping.orders.resolve-fulfillment', $order);
-        $this->post($url, ['note' => 'Check'])->assertRedirect(route('login'));
+        $this->post($url, ['note' => 'Check'])->assertRedirect(route('housekeeping.login'));
         $this->actingAs(User::factory()->create())->post($url, ['note' => 'Check'])->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'admin']))->post($url, [])->assertSessionHasErrors('note');
         $this->assertNotNull($order->fresh()->fulfillment_issue);
