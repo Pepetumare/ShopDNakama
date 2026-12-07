@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Housekeeping\CategoryController;
+use App\Http\Controllers\Housekeeping\CouponController;
 use App\Http\Controllers\Housekeeping\CollectionController;
 use App\Http\Controllers\Housekeeping\ContactSettingsController;
 use App\Http\Controllers\Housekeeping\CustomerController;
@@ -33,6 +34,12 @@ Route::middleware(['auth', 'admin'])->prefix('housekeeping')->name('housekeeping
     Route::post('/orders/{order}/payments/custom-intent', [PaymentReconciliationController::class, 'customIntent'])->middleware('throttle:10,1')->name('payments.custom-intent');
     Route::post('/payments/{payment}/observations', [PaymentReconciliationController::class, 'annotate'])->name('payments.annotate');
     Route::get('/emails', [EmailController::class, 'index'])->name('emails.index');
+    Route::get('/cupones', [CouponController::class, 'index'])->name('coupons.index');
+    Route::get('/cupones/crear', [CouponController::class, 'create'])->name('coupons.create');
+    Route::post('/cupones', [CouponController::class, 'store'])->name('coupons.store');
+    Route::get('/cupones/{coupon}/editar', [CouponController::class, 'edit'])->name('coupons.edit');
+    Route::put('/cupones/{coupon}', [CouponController::class, 'update'])->name('coupons.update');
+    Route::get('/cupones/{coupon}/historial', [CouponController::class, 'history'])->name('coupons.history');
     Route::get('/configuracion', [ContactSettingsController::class, 'edit'])->name('settings.contact.edit');
     Route::put('/configuracion/contacto', [ContactSettingsController::class, 'update'])->name('settings.contact.update');
     Route::post('/emails/{notification}/retry', [EmailController::class, 'retry'])->middleware('throttle:5,1')->name('emails.retry');

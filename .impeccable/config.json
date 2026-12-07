@@ -1,0 +1,42 @@
+{
+  "buildPath": "comp",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "resources/css/store.css"
+        ],
+        "createdAt": "2026-12-05T21:12:49.329Z",
+        "reason": "Agent: existing mobile menu hierarchy, product customization, and account notice use the accent as semantic navigation or notice styling."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "resources/css/housekeeping.css"
+        ],
+        "createdAt": "2026-12-05T21:12:54.525Z",
+        "reason": "Agent: install guidance and success/error notices use the accent as semantic status emphasis."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "resources/css/store.css"
+        ],
+        "createdAt": "2026-12-05T21:13:00.548Z",
+        "reason": "Agent: store findings are the active-link underline and dropdown top edge; the accent follows square edges and carries navigation hierarchy."
+      },
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-12-05T21:13:20.213Z",
+        "reason": "Agent: .impeccable/DESIGN.md documents Roboto Condensed as the established interface typeface."
+      }
+    ]
+  }
+}

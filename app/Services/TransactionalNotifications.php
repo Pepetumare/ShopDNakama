@@ -22,6 +22,7 @@ class TransactionalNotifications
                 'shipping_payment_method' => $order->shipping_payment_method,
                 'shipping_carrier_label' => $order->shipping_carrier_label,
                 'discount_total' => $order->discount_total,
+                'coupon_code' => $order->coupon_code,
                 'total' => $order->total,
             ], $data);
         }

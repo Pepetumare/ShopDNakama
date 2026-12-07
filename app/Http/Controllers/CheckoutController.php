@@ -6,6 +6,7 @@ use App\Models\CheckoutAttempt;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\CouponService;
 use App\Services\GuestOrderAccess;
 use App\Services\MercadoPagoService;
 use App\Services\PreferenceNotSent;
@@ -21,10 +22,10 @@ use Throwable;
 
 class CheckoutController extends Controller
 {
-    public function index(Request $request, ShoppingCart $cart, StockReservations $reservations, GuestOrderAccess $access)
+    public function index(Request $request, ShoppingCart $cart, StockReservations $reservations, GuestOrderAccess $access, CouponService $coupons)
     {
         $identity = $this->identity($request);
-        [$attempt, $lines] = DB::transaction(function () use ($request, $cart, $reservations, $identity) {
+        [$attempt, $lines] = DB::transaction(function () use ($request, $cart, $reservations, $identity, $coupons) {
             $this->lockIdentity($identity);
             $attempt = $this->attempts($identity)->latest('id')->lockForUpdate()->first();
             $order = $attempt?->order_id ? Order::whereKey($attempt->order_id)->lockForUpdate()->first() : null;
@@ -38,16 +39,18 @@ class CheckoutController extends Controller
             if ($lines->isEmpty()) {
                 return [null, $lines];
             }
-            $hash = $this->cartHash($lines->map(fn ($line) => [
+            $lineSnapshot = $lines->map(fn ($line) => [
                 'product_id' => $line['product']->id, 'quantity' => $line['quantity'], 'unit_price' => $line['price'],
-            ])->all());
+            ])->all();
+            $couponSnapshot = $coupons->cartSnapshot($request, $lines);
+            $hash = $this->cartHash($lineSnapshot, $couponSnapshot);
             if ($attempt?->state !== CheckoutAttempt::DRAFT || $attempt->cart_hash !== $hash) {
                 if ($attempt?->state === CheckoutAttempt::DRAFT) {
                     $attempt->update(['state' => CheckoutAttempt::FAILED]);
                 }
                 $attempt = CheckoutAttempt::create(array_merge($identity['columns'], [
                     'token' => bin2hex(random_bytes(32)), 'state' => CheckoutAttempt::DRAFT, 'cart_hash' => $hash,
-                ]));
+                ], $couponSnapshot));
             }
 
             return [$attempt, $lines];
@@ -63,7 +66,10 @@ class CheckoutController extends Controller
             return to_route('cart.index')->with('cart-warning', 'Agrega productos al carrito para continuar.');
         }
 
+        $couponQuote = $coupons->cartQuote($request, $lines);
+
         return view('store.checkout', ['attempt' => $attempt, 'lines' => $lines, 'subtotal' => $lines->sum('subtotal'),
+            'couponQuote' => $couponQuote, 'payableTotal' => max(0, $lines->sum('subtotal') - $couponQuote['discount_cents'] / 100),
             'shipping' => $this->shippingCost(), 'orderUrl' => null]);
     }
 
@@ -111,7 +117,7 @@ class CheckoutController extends Controller
         return 0;
     }
 
-    private function cartHash(array $lines): string
+    private function cartHash(array $lines, array $coupon = []): string
     {
         $snapshot = [];
         foreach ($lines as $line) {
@@ -119,7 +125,7 @@ class CheckoutController extends Controller
         }
         ksort($snapshot);
 
-        return hash('sha256', json_encode([$this->shippingCost(), $snapshot], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$this->shippingCost(), $snapshot, $coupon], JSON_THROW_ON_ERROR));
     }
 
     private function canResume(CheckoutAttempt $attempt, Order $order, StockReservations $reservations): bool
@@ -138,7 +144,7 @@ class CheckoutController extends Controller
     }
 
     public function store(Request $request, MercadoPagoService $mercadoPago, StockReservations $reservations,
-        ShoppingCart $cart, GuestOrderAccess $access)
+        ShoppingCart $cart, GuestOrderAccess $access, CouponService $coupons)
     {
         $identity = $this->identity($request);
         $form = $request->validate([
@@ -152,7 +158,7 @@ class CheckoutController extends Controller
             'delivery_type' => 'required|in:despacho',
         ]);
 
-        [$attempt, $order, $operation] = DB::transaction(function () use ($request, $identity, $data, $form, $reservations, $cart, $access) {
+        [$attempt, $order, $operation] = DB::transaction(function () use ($request, $identity, $data, $form, $reservations, $cart, $access, $coupons) {
             $this->lockIdentity($identity);
             $attempt = $this->attempts($identity)->where('token', $form['attempt'])->lockForUpdate()->firstOrFail();
             $deliveryHash = $data === null ? null : hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
@@ -177,6 +183,15 @@ class CheckoutController extends Controller
             }
             if ($attempt->state !== CheckoutAttempt::DRAFT || $data === null) {
                 throw ValidationException::withMessages(['attempt' => 'Vuelve al checkout para iniciar un intento vigente.']);
+            }
+
+            $coupon = null;
+            $couponIdentityHash = null;
+            if ($attempt->coupon_id) {
+                $couponIdentityHash = $coupons->identityHashForCheckout($request, $data['customer_email']);
+                if (! $request->user()) {
+                    $coupons->consumeGuestVerification($attempt, $request, $data['customer_email']);
+                }
             }
 
             $quantities = $cart->checkoutQuantities($request);
@@ -212,8 +227,17 @@ class CheckoutController extends Controller
             if ($subtotal <= 0) {
                 throw ValidationException::withMessages(['cart' => 'El pedido debe tener un monto mayor a cero.']);
             }
-            if ($attempt->cart_hash !== $this->cartHash($lines)) {
+            $couponSnapshot = ['coupon_id' => $attempt->coupon_id, 'coupon_code' => $attempt->coupon_code,
+                'coupon_percent' => $attempt->coupon_percent, 'coupon_discount_cents' => (int) ($attempt->coupon_discount_cents ?? 0)];
+            if ($attempt->cart_hash !== $this->cartHash($lines, $couponSnapshot)) {
                 throw ValidationException::withMessages(['cart' => 'El carrito o el precio cambió. Revisa el nuevo total en checkout.']);
+            }
+
+            $discount = 0;
+            if ($attempt->coupon_id) {
+                // Lock order follows payment reconciliation: sorted products, then coupon capacity.
+                $coupon = $coupons->prepareReservation($attempt, $couponIdentityHash, $subtotal, array_sum($normalized));
+                $discount = (int) $attempt->coupon_discount_cents;
             }
 
             unset($data['delivery_type']);
@@ -221,10 +245,14 @@ class CheckoutController extends Controller
                 'shipping_country' => 'Chile', 'status' => 'pending', 'payment_status' => 'pending',
                 'payment_method' => 'mercadopago', 'subtotal' => $subtotal / 100,
                 'shipping_cost' => $this->shippingCost(), 'shipping_payment_method' => Order::SHIPPING_PAYMENT_ON_DELIVERY,
-                'discount_total' => 0, 'total' => $subtotal / 100]));
+                'discount_total' => $discount / 100, 'total' => ($subtotal - $discount) / 100,
+                'coupon_id' => $coupon?->id, 'coupon_code' => $coupon?->code, 'coupon_percent' => $coupon?->discount_percent]));
             $order->forceFill(['delivery_type' => 'despacho'])->save();
             $order->items()->createMany($lines);
             $reservations->reserve($order, $lines);
+            if ($coupon) {
+                $coupons->reserveForOrder($coupon, $couponIdentityHash, $attempt, $order, $discount);
+            }
             $attempt->update(['order_id' => $order->id, 'delivery_hash' => $deliveryHash, 'state' => CheckoutAttempt::SENDING]);
 
             $notificationData = [];
@@ -349,6 +377,29 @@ class CheckoutController extends Controller
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache')->header('Expires', '0')->header('Referrer-Policy', 'no-referrer')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function sendCouponCode(Request $request, CouponService $coupons)
+    {
+        $identity = $this->identity($request);
+        abort_if($identity['user_id'] !== null, 404);
+        $data = $request->validate(['attempt' => ['required', 'regex:/\A[a-f0-9]{64}\z/'], 'customer_email' => 'required|email|max:255']);
+        $attempt = $this->attempts($identity)->where('token', $data['attempt'])->firstOrFail();
+        $coupons->sendGuestOtp($attempt, $request, $data['customer_email']);
+
+        return back()->with('coupon-otp-status', 'Solicitamos enviar un código temporal al correo indicado. Puede tardar unos minutos; revisa también la carpeta de correo no deseado.');
+    }
+
+    public function verifyCouponCode(Request $request, CouponService $coupons)
+    {
+        $identity = $this->identity($request);
+        abort_if($identity['user_id'] !== null, 404);
+        $data = $request->validate(['attempt' => ['required', 'regex:/\A[a-f0-9]{64}\z/'],
+            'customer_email' => 'required|email|max:255', 'coupon_otp' => 'required|digits:6']);
+        $attempt = $this->attempts($identity)->where('token', $data['attempt'])->firstOrFail();
+        $coupons->verifyGuestOtp($attempt, $request, $data['customer_email'], $data['coupon_otp']);
+
+        return back()->with('coupon-otp-status', 'Correo verificado para este intento de compra.');
     }
 
     public function result(Request $request, GuestOrderAccess $access)

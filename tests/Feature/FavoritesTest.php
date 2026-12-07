@@ -97,6 +97,42 @@ class FavoritesTest extends StoreTestCase
         $this->get('/mi-cuenta/favoritos')->assertOk()->assertSee('Tienes 1 producto guardado.');
     }
 
+    public function test_header_badges_are_anchored_to_icons_and_preserve_accessible_counts(): void
+    {
+        $user = User::factory()->create();
+        $products = collect();
+        for ($i = 0; $i < 100; $i++) {
+            $products->push($this->product(['name' => 'Producto '.$i, 'stock' => 100]));
+        }
+        $cart = $user->cart()->create();
+
+        foreach ([0, 1, 9, 10, 100] as $count) {
+            $user->favorites()->sync($products->take($count)->pluck('id')->all());
+            if ($count === 0) {
+                $cart->items()->delete();
+            } else {
+                $cart->items()->updateOrCreate(['product_id' => $products->first()->id], ['quantity' => $count]);
+            }
+
+            $response = $this->actingAs($user)->get('/catalogo')->assertOk()
+                ->assertSee('aria-label="Favoritos: '.$count.'"', false)
+                ->assertSee('aria-label="Carrito: '.$count.'"', false)
+                ->assertSee('data-favorites-count="'.$count.'"', false)
+                ->assertSee('data-cart-count="'.$count.'"', false);
+
+            $document = new \DOMDocument;
+            @$document->loadHTML($response->getContent());
+            $xpath = new \DOMXPath($document);
+            $favoritesBadge = $xpath->query("//a[@aria-label='Favoritos: {$count}']/span[contains(concat(' ', normalize-space(@class), ' '), ' header-action-icon ')]/b[@data-favorites-count='{$count}']");
+            $cartBadge = $xpath->query("//a[@aria-label='Carrito: {$count}']/span[contains(concat(' ', normalize-space(@class), ' '), ' header-action-icon ')]/b[@data-cart-count='{$count}']");
+
+            $this->assertSame(1, $favoritesBadge->length);
+            $this->assertSame(1, $cartBadge->length);
+            $this->assertSame('true', $favoritesBadge->item(0)->getAttribute('aria-hidden'));
+            $this->assertSame('true', $cartBadge->item(0)->getAttribute('aria-hidden'));
+        }
+    }
+
     public function test_hearts_are_marked_on_home_catalog_detail_and_related_products(): void
     {
         $user = User::factory()->create();

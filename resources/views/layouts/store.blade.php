@@ -61,7 +61,7 @@
                 <p class="account-notice" role="alert">{{ session('cart-warning') }}</p>
             </div>
         @endif
-        @if ($errors->any())
+        @if ($errors->any() && !request()->routeIs('checkout', 'checkout.*'))
             <div class="shop-container favorite-feedback">
                 <div class="account-notice" role="alert">
                     @foreach ($errors->all() as $error)

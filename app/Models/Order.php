@@ -42,7 +42,7 @@ class Order extends Model
         }
     }
 
-    protected $fillable = ['number', 'user_id', 'customer_name', 'customer_email', 'customer_phone', 'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_region', 'shipping_postal_code', 'shipping_country', 'shipping_carrier', 'status', 'payment_method', 'payment_status', 'subtotal', 'shipping_cost', 'shipping_payment_method', 'discount_total', 'total'];
+    protected $fillable = ['number', 'user_id', 'customer_name', 'customer_email', 'customer_phone', 'shipping_address_line1', 'shipping_address_line2', 'shipping_city', 'shipping_region', 'shipping_postal_code', 'shipping_country', 'shipping_carrier', 'status', 'payment_method', 'payment_status', 'subtotal', 'shipping_cost', 'shipping_payment_method', 'discount_total', 'total', 'coupon_id', 'coupon_code', 'coupon_percent'];
 
     protected $attributes = ['status' => 'pendiente', 'payment_status' => 'pendiente'];
 
@@ -115,6 +115,11 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class)->orderBy('id');
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     public function scopePaid(Builder $query): Builder

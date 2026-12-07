@@ -40,6 +40,11 @@ return [
         'number' => env('WHATSAPP_NUMBER'),
     ],
 
+    'coupons' => [
+        // Keep this secret stable while coupon redemption history is retained.
+        'identity_key' => env('COUPON_IDENTITY_KEY'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

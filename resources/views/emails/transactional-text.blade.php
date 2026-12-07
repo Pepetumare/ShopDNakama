@@ -1,5 +1,11 @@
 
-@if($kind === 'verify_email')
+@if($kind === 'coupon_email_otp')
+Verifica tu correo para usar un cupón
+
+Ingresa este código en el checkout: {{ $data['otp'] }}
+Vence en 10 minutos. Si no solicitaste este mensaje, ignóralo.
+
+@elseif($kind === 'verify_email')
 ¡¡¡SUUUUUUUUUUUPER!!! 🤖🔥⭐
 
 ¡¡HEY, {{ $data['name'] ?? 'futuro nakama' }}!!
@@ -100,7 +106,7 @@ ${{ number_format((float) ($data['shipping_cost'] ?? 0), 0, ',', '.') }}
 @if(($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)
 Empresa de transporte: {{ $data['shipping_carrier_label'] ?? 'No registrado' }}
 @endif
-Descuentos: −${{ number_format((float) ($data['discount_total'] ?? 0), 0, ',', '.') }}
+{{ !empty($data['coupon_code']) ? 'Descuento ('.$data['coupon_code'].')' : 'Descuentos' }}: −${{ number_format((float) ($data['discount_total'] ?? 0), 0, ',', '.') }}
 {{ ($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY ? 'Importe de productos en Shop D. Nakama' : 'Total del pedido' }}: ${{ number_format((float) $data['total'], 0, ',', '.') }}
 @if(($data['shipping_payment_method'] ?? null) === \App\Models\Order::SHIPPING_PAYMENT_ON_DELIVERY)
 El importe del pedido corresponde a los productos. El transporte se paga directamente a la empresa transportista al recibir o retirar el pedido.

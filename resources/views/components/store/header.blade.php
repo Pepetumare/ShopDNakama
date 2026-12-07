@@ -25,8 +25,8 @@
                     @endauth
                 </div>
             </div>
-            <a href="{{ route('account.favorites') }}" aria-label="Favoritos: {{ $favoriteCount }}"><x-store.icon name="heart" size="28"/><span>Favoritos</span><b class="favorites-count" data-favorites-count="{{ $favoriteCount }}">{{ $favoriteCount }}</b></a>
-            <a href="{{ route('cart.index') }}" aria-label="Carrito: {{ $cartCount }}"><x-store.icon name="cart" size="28"/><span>Carrito</span><b data-cart-count="{{ $cartCount }}">{{ $cartCount }}</b></a>
+            <a href="{{ route('account.favorites') }}" aria-label="Favoritos: {{ $favoriteCount }}"><span class="header-action-icon"><x-store.icon name="heart" size="28"/><b class="header-count favorites-count" data-favorites-count="{{ $favoriteCount }}" aria-hidden="true">{{ $favoriteCount }}</b></span><span>Favoritos</span></a>
+            <a href="{{ route('cart.index') }}" aria-label="Carrito: {{ $cartCount }}"><span class="header-action-icon"><x-store.icon name="cart" size="28"/><b class="header-count cart-count" data-cart-count="{{ $cartCount }}" aria-hidden="true">{{ $cartCount }}</b></span><span>Carrito</span></a>
         </div>
     </div>
     <nav class="main-nav" aria-label="Navegación principal"><div class="shop-container">

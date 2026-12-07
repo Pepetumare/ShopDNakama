@@ -73,6 +73,21 @@ class MercadoPagoCheckoutTest extends StoreTestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
+    public function test_checkout_validation_error_is_rendered_once(): void
+    {
+        $this->post('/carrito', ['product_id' => $this->product()->id, 'quantity' => 1])->assertRedirect();
+        $attempt = $this->attempt();
+        $this->post('/checkout', $this->data(['attempt' => $attempt, 'shipping_carrier' => 'invalid']))
+            ->assertSessionHasErrors('shipping_carrier');
+        $message = session('errors')->first('shipping_carrier');
+
+        $response = $this->get('/checkout')->assertOk();
+
+        $this->assertNotEmpty($message);
+        $this->assertSame(1, substr_count($response->getContent(), 'role="alert"'));
+        $this->assertSame(1, substr_count($response->getContent(), e($message)));
+    }
+
     public function test_backend_prices_create_pending_order_and_ignore_tampered_totals(): void
     {
         $this->actingAs(User::factory()->create());

@@ -22,6 +22,7 @@ class TransactionalMail extends Mailable
             'delivered' => 'Tu pedido figura como entregado.',
             'cancelled' => 'Tu pedido fue cancelado.',
             'refunded' => 'El reembolso de tu pedido fue confirmado.',
+            'coupon_email_otp' => 'Usa este código temporal para verificar el correo y aplicar el cupón.',
             default => 'Tenemos una actualización sobre tu pedido.',
         }];
         $subject = match ($this->kind) {
@@ -33,6 +34,7 @@ class TransactionalMail extends Mailable
             'cancelled', 'refunded' => 'Actualización de tu pedido '.$this->data['number'],
             'verify_email' => 'Verifica tu correo en Shop D. Nakama',
             'password_reset' => 'Restablece tu contraseña de Shop D. Nakama',
+            'coupon_email_otp' => 'Verifica tu correo para usar un cupón',
             default => 'Actualización de Shop D. Nakama',
         };
 

@@ -54,10 +54,12 @@ class MercadoPagoService
         }
 
         $this->configure();
-        $items = $order->items->map(fn ($item) => [
-            'id' => $order->custom_request_id && $item->product_id === null ? 'custom-'.$order->custom_request_id : (string) $item->product_id, 'title' => $item->product_name,
-            'quantity' => $item->quantity, 'unit_price' => (float) $item->unit_price, 'currency_id' => 'CLP',
-        ])->all();
+        $items = $order->coupon_id
+            ? app(CouponPricing::class)->preferenceItems($order)
+            : $order->items->map(fn ($item) => [
+                'id' => $order->custom_request_id && $item->product_id === null ? 'custom-'.$order->custom_request_id : (string) $item->product_id, 'title' => $item->product_name,
+                'quantity' => $item->quantity, 'unit_price' => (float) $item->unit_price, 'currency_id' => 'CLP',
+            ])->all();
         $intent = $order->custom_request_id ? CustomPaymentIntent::where('order_id', $order->id)->first() : null;
         if ($intent) {
             $items = $intent->snapshot['items'];
@@ -151,6 +153,24 @@ class MercadoPagoService
     private function matchesOrder(Order $order, Preference $preference): bool
     {
         $items = collect($preference->items ?? []);
+        if ($order->coupon_id) {
+            try {
+                $expected = collect(app(CouponPricing::class)->preferenceItems($order))->map(fn ($item) => [
+                    'id' => (string) $item['id'], 'title' => (string) $item['title'], 'currency_id' => $item['currency_id'],
+                    'quantity' => (int) $item['quantity'], 'unit_price' => (int) round((float) $item['unit_price'] * 100),
+                ])->sortBy(fn ($item) => implode('|', $item))->values()->all();
+                $actual = $items->map(fn ($item) => [
+                    'id' => (string) ($item->id ?? ''), 'title' => (string) ($item->title ?? ''),
+                    'currency_id' => $item->currency_id ?? null, 'quantity' => (int) ($item->quantity ?? 0),
+                    'unit_price' => isset($item->unit_price) ? (int) round((float) $item->unit_price * 100) : 0,
+                ])->sortBy(fn ($item) => implode('|', $item))->values()->all();
+
+                return $expected === $actual
+                    && round((float) data_get($preference->shipments ?? null, 'cost', 0) * 100) === round((float) $order->shipping_cost * 100);
+            } catch (\Throwable) {
+                return false;
+            }
+        }
         $byId = $items->keyBy('id');
         $order->loadMissing('items');
         if ($items->count() !== $order->items->count() || $byId->count() !== $items->count()

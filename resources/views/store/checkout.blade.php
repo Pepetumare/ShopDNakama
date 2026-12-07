@@ -25,6 +25,21 @@
 @foreach(['customer_name' => ['Nombre completo', auth()->user()?->name ?? ''], 'customer_email' => ['Correo electrónico', auth()->user()?->email ?? ''], 'customer_phone' => ['Teléfono', '']] as $field => [$label, $value])
 <label for="{{ $field }}">{{ $label }}</label><input id="{{ $field }}" name="{{ $field }}" type="{{ $field === 'customer_email' ? 'email' : ($field === 'customer_phone' ? 'tel' : 'text') }}" value="{{ old($field, $value) }}" maxlength="{{ $field === 'customer_phone' ? 50 : 255 }}" required>
 @endforeach
+@if($attempt->coupon_id)
+<section class="checkout-coupon" aria-labelledby="checkout-coupon-title"><h2 id="checkout-coupon-title">Cupón {{ $attempt->coupon_code }}</h2>
+<p>Descuento estimado: <strong><x-store.price :amount="($attempt->coupon_discount_cents ?? 0) / 100"/></strong></p>
+@if(!auth()->check())
+<p>Para usar este cupón, verifica que tienes acceso al correo de contacto. El código no crea una cuenta.</p>
+@if(session('coupon-otp-status'))<p role="status">{{ session('coupon-otp-status') }}</p>@endif
+<label for="coupon_otp">Código de seis dígitos</label><input id="coupon_otp" name="coupon_otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+<div class="coupon-controls"><button class="shop-button green" type="submit" formaction="{{ route('checkout.coupon.send') }}" formnovalidate>Enviar código</button><button class="shop-button green" type="submit" formaction="{{ route('checkout.coupon.verify') }}" formnovalidate>Verificar correo</button></div>
+@else
+<p>Usaremos el correo verificado de tu cuenta para este cupón.</p>
+@endif
+</section>
+@elseif(!empty($couponQuote['error']))
+<p role="alert">{{ $couponQuote['error'] }} <a href="{{ route('cart.index') }}">Volver al carrito para quitarlo o elegir otro cupón.</a></p>
+@endif
 <h2>Entrega</h2><label for="delivery_type">Tipo de entrega</label><select id="delivery_type" name="delivery_type"><option value="despacho">Despacho a domicilio</option></select>
 @foreach(['shipping_address_line1' => 'Dirección', 'shipping_city' => 'Comuna', 'shipping_region' => 'Región'] as $field => $label)
 <label for="{{ $field }}">{{ $label }}</label><input id="{{ $field }}" name="{{ $field }}" value="{{ old($field) }}" maxlength="255" required>
@@ -38,7 +53,9 @@
 </select>
 </section><aside class="cart-totals"><h2>Resumen de tu pedido</h2>
 @foreach($lines as $line)<p>{{ $line['product']->name }} × {{ $line['quantity'] }} <strong><x-store.price :amount="$line['subtotal']"/></strong></p>@endforeach
-<dl><div><dt>Subtotal</dt><dd><x-store.price :amount="$subtotal"/></dd></div><div><dt>Envío</dt><dd>Por pagar</dd></div><div class="cart-total"><dt>Total a pagar ahora</dt><dd><x-store.price :amount="$subtotal"/></dd></div></dl>
+<dl><div><dt>Subtotal</dt><dd><x-store.price :amount="$subtotal"/></dd></div>
+@if($attempt->coupon_id)<div><dt>Descuento ({{ $attempt->coupon_code }})</dt><dd>−<x-store.price :amount="($attempt->coupon_discount_cents ?? 0) / 100"/></dd></div>@endif
+<div><dt>Envío</dt><dd>Por pagar</dd></div><div class="cart-total"><dt>Total a pagar ahora</dt><dd><x-store.price :amount="$payableTotal"/></dd></div></dl>
 <p>Envío por pagar: el transporte se cobra por separado en destino y no está incluido en el pago de los productos. La disponibilidad depende de las condiciones del transportista.</p>
 <p>Te redirigiremos a Mercado Pago para completar el pago.</p><button class="shop-button red" type="submit" :disabled="sending" x-text="sending ? 'Procesando…' : 'Pagar con Mercado Pago'">Pagar con Mercado Pago</button>
 </aside>

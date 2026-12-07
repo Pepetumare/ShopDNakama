@@ -111,6 +111,11 @@ class StockReservations
                 return ['released' => 0, 'hold' => 'El registro completo supera los 320 caracteres. Acorta el motivo y conserva la referencia.'];
             }
 
+            // Coupon capacity is released only on the same independently verified not-sent path.
+            if ($locked->coupon_id) {
+                app(CouponService::class)->releaseUnpublished($locked, 'stock_recovery_not_sent');
+            }
+
             return ['released' => $rows->update(['status' => 'released', 'released_at' => now(),
                 'release_reason' => $reason, 'updated_at' => now()]), 'hold' => null];
         }, 3);

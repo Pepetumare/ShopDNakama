@@ -17,11 +17,15 @@ Route::get('/', [StoreController::class, 'index'])->name('home');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/catalogo', CatalogController::class)->name('catalogo');
 Route::get('/carrito', [CartController::class, 'index'])->name('cart.index');
+Route::post('/carrito/cupon', [CartController::class, 'coupon'])->middleware('throttle:10,1')->name('cart.coupon');
+Route::delete('/carrito/cupon', [CartController::class, 'removeCoupon'])->middleware('throttle:10,1')->name('cart.coupon.remove');
 Route::post('/carrito', [CartController::class, 'store'])->name('cart.store')->block();
 Route::patch('/carrito/{product}', [CartController::class, 'update'])->whereNumber('product')->name('cart.update')->block();
 Route::delete('/carrito/{product}', [CartController::class, 'destroy'])->whereNumber('product')->name('cart.destroy')->block();
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store')->block();
+Route::post('/checkout/cupon/codigo', [CheckoutController::class, 'sendCouponCode'])->middleware('throttle:3,10')->name('checkout.coupon.send');
+Route::post('/checkout/cupon/verificar', [CheckoutController::class, 'verifyCouponCode'])->middleware('throttle:10,10')->name('checkout.coupon.verify');
 Route::get('/pedido/consulta/{token}', [CheckoutController::class, 'guestOrder'])
     ->where('token', '[a-f0-9]{64}')->middleware('throttle:30,1')->name('guest-orders.show');
 foreach (['success', 'pending', 'failure'] as $result) {

@@ -13,7 +13,7 @@ class HousekeepingController extends Controller
     public const MODULES = [
         'productos' => 'Productos', 'categorias' => 'Categorías', 'pedidos' => 'Pedidos',
         'personalizados' => 'Personalizados', 'clientes' => 'Clientes', 'stock' => 'Stock', 'ofertas' => 'Ofertas',
-        'configuracion' => 'Configuración',
+        'configuracion' => 'Configuración', 'cupones' => 'Cupones',
     ];
 
     public function index(): View
@@ -37,6 +37,7 @@ class HousekeepingController extends Controller
             'categorias' => route('housekeeping.categories.index'),
             'pedidos' => route('housekeeping.orders.index'),
             'clientes' => route('housekeeping.customers.index'),
+            'cupones' => route('housekeeping.coupons.index'),
             default => route('housekeeping.module', $module),
         };
     }
@@ -45,7 +46,7 @@ class HousekeepingController extends Controller
     {
         abort_unless(isset(self::MODULES[$module]), 404);
 
-        if (in_array($module, ['productos', 'categorias', 'pedidos', 'clientes'])) {
+        if (in_array($module, ['productos', 'categorias', 'pedidos', 'clientes', 'cupones'])) {
             return redirect(self::moduleUrl($module));
         }
 

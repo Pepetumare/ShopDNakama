@@ -64,6 +64,12 @@
                             </p>
 
                             @switch($kind)
+                                @case('coupon_email_otp')
+                                    <h1 style="font-size:26px;line-height:1.3;color:#087b39;margin:20px 0">Verifica tu correo</h1>
+                                    <p>Ingresa este código en el checkout para confirmar que tienes acceso a este correo:</p>
+                                    <p style="font-size:30px;font-weight:bold;letter-spacing:8px;color:#087b39">{{ $data['otp'] }}</p>
+                                    <p>El código vence en 10 minutos. Si no solicitaste este mensaje, puedes ignorarlo.</p>
+                                    @break
                                 @case('verify_email')
                                     <h1 style="font-size:26px;line-height:1.3;color:#087b39;margin:20px 0">
                                         ¡UN NUEVO NAKAMA A BORDO! 🏴‍☠️
@@ -287,7 +293,7 @@
                                                     </tr>
                                                 @endif
                                                 <tr>
-                                                    <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">Descuentos</td>
+                                                    <td style="padding:14px 16px;border-bottom:1px solid #dce5d9">{{ !empty($data['coupon_code']) ? 'Descuento ('.$data['coupon_code'].')' : 'Descuentos' }}</td>
                                                     <td align="right" style="padding:14px 16px;border-bottom:1px solid #dce5d9;font-weight:bold">−${{ number_format((float) ($data['discount_total'] ?? 0), 0, ',', '.') }}</td>
                                                 </tr>
                                                 <tr>

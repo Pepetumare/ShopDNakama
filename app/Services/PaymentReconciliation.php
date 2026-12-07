@@ -45,6 +45,9 @@ class PaymentReconciliation
                         $intent->update(['financial_review_token' => (string) Str::uuid()]);
                     });
                 }
+                if ($retryOrder?->coupon_id) {
+                    app(CouponService::class)->requireReview($retryOrder, 'provider_error');
+                }
                 $this->record($source, $correlation, 'provider_error', $expected, $known, $id, $actor);
             }, 3);
             throw $exception;
@@ -175,6 +178,14 @@ class PaymentReconciliation
                     $openDateIssue = ! $transaction->resolved_at && in_array($transaction->incident, ['invalid_approval_date', 'invalid_provider_update_date'], true);
                     $outcome = $this->apply($order, $custom, $transaction, $status, $linked ? $approved : null,
                         $dateIssue ?? ($openDateIssue ? $transaction->incident : null));
+                    if ($outcome === 'updated' && $status === 'approved' && $order->coupon_id
+                        && ! app(CouponService::class)->consumeForApprovedOrder($order)) {
+                        $this->flag($transaction, 'coupon_redemption_missing');
+                        $transaction->resolved_at = null;
+                        $order->fulfillment_issue = 'Pago confirmado con cupón: falta acreditar su reserva. Revisar antes de preparar o despachar.';
+                        $order->save();
+                        $outcome = 'coupon_redemption_missing';
+                    }
                 }
             }
             if ($stale && isset($dateEvidence['updated_at'])) {
@@ -188,6 +199,10 @@ class PaymentReconciliation
             if ($customIntent && ($http !== 200 || $outcome === 'held_for_review' || ($transaction->incident && ! $transaction->resolved_at)
                 || ! in_array($transaction->provider_status, ['approved', 'rejected', 'cancelled', 'refunded', 'charged_back'], true))) {
                 app(CustomPaymentRecovery::class)->requireFinancialReview($customIntent, $outcome);
+            }
+            if ($order?->coupon_id && in_array($outcome, ['awaiting_preference', 'held_for_review', 'stale_snapshot',
+                'amount_mismatch', 'currency_mismatch', 'preference_mismatch', 'approval_regression', 'coupon_redemption_missing'], true)) {
+                app(CouponService::class)->requireReview($order, $outcome);
             }
             $this->record($source, $correlation, $outcome, $order, $transaction, $id, $actor, $status, dateEvidence: $dateEvidence);
             if ($outcome === 'updated' && filled($order->customer_email)) {
