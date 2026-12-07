@@ -12,7 +12,7 @@ class FavoriteController extends Controller
 {
     public function index(Request $request): View|RedirectResponse
     {
-        $favorites = $request->user()->favorites()->with(['category', 'images'])
+        $favorites = $request->user()->favorites()->withAvailability()->with(['category', 'images', 'collectionVolume.collection'])
             ->withFavoriteState($request->user()->id)->orderByPivot('created_at', 'desc')
             ->orderByDesc('products.id')->paginate(12);
         if ($favorites->total() > 0 && $favorites->currentPage() > $favorites->lastPage()) {

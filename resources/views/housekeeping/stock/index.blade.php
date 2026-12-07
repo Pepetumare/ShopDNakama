@@ -3,7 +3,7 @@
 @section('content')
 <div class="hk-page-heading"><p>HOUSEKEEPING / INVENTARIO</p><h1>Control de stock</h1><span>Disponibilidad actual, reposiciones y trazabilidad de productos.</span></div>
 <div class="hk-stats">
-@foreach(['Unidades disponibles' => $units, 'Productos agotados' => $empty, 'Productos con stock bajo' => $low] as $label => $value)<div class="hk-stat"><span>{{ $label }}</span><strong>{{ number_format($value, 0, ',', '.') }}</strong><small>Inventario completo</small></div>@endforeach
+@foreach(['Unidades físicas' => $physicalUnits, 'Unidades reservadas' => $reservedUnits, 'Disponibles para compra' => $units, 'Productos agotados' => $empty, 'Productos con stock bajo' => $low] as $label => $value)<div class="hk-stat"><span>{{ $label }}</span><strong>{{ number_format($value, 0, ',', '.') }}</strong><small>Inventario completo</small></div>@endforeach
 </div>
 <form class="hk-panel hk-filters" method="get" action="{{ route('housekeeping.stock.index') }}">
 <div class="hk-field"><label for="q">Nombre o SKU</label><input id="q" name="q" type="search" value="{{ request('q') }}" maxlength="255"></div>
@@ -13,9 +13,9 @@
 <div class="hk-field"><label for="date_from">Movimientos desde</label><input id="date_from" name="date_from" type="date" value="{{ request('date_from') }}"></div><div class="hk-field"><label for="date_to">Hasta</label><input id="date_to" name="date_to" type="date" value="{{ request('date_to') }}"></div>
 <button class="hk-button">Filtrar</button><a class="hk-secondary" href="{{ route('housekeeping.stock.index') }}">Limpiar</a></form>
 <h2>Inventario por producto</h2>
-<div class="hk-panel hk-table-wrap"><table class="hk-table"><thead><tr><th>Imagen</th><th>Producto / SKU</th><th>Categoría</th><th>Stock actual</th><th>Mínimo</th><th>Disponibilidad</th><th>Acciones</th></tr></thead><tbody>
-@forelse($products as $product)<tr><td><x-store.image class="hk-thumbnail" :path="$product->images->first()?->image" :alt="$product->name"/></td><td><strong>{{ $product->name }}</strong><small class="hk-cell-note">{{ $product->sku ?: 'Sin SKU' }}</small></td><td>{{ $product->category->name }}</td><td><strong>{{ $product->stock }}</strong></td><td>{{ $product->minimum_stock }}</td><td><span @class(['hk-badge', 'is-active' => $product->stock > $product->minimum_stock])>{{ $product->stock_label }}</span></td><td><a class="hk-secondary" href="{{ route('housekeeping.stock.show', $product) }}">Gestionar stock</a></td></tr>
-@empty<tr><td colspan="7" class="hk-empty">No hay productos con estos filtros.</td></tr>@endforelse
+<div class="hk-panel hk-table-wrap"><table class="hk-table"><thead><tr><th>Imagen</th><th>Producto / SKU</th><th>Categoría</th><th>Stock físico</th><th>Reservado</th><th>Disponible</th><th>Mínimo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+@forelse($products as $product)<tr><td><x-store.image class="hk-thumbnail" :path="$product->images->first()?->image" :alt="$product->name"/></td><td><strong>{{ $product->name }}</strong><small class="hk-cell-note">{{ $product->sku ?: 'Sin SKU' }}</small></td><td>{{ $product->category->name }}</td><td><strong>{{ $product->stock }}</strong></td><td>{{ $product->reserved_stock }}</td><td><strong>{{ $product->available_stock }}</strong></td><td>{{ $product->minimum_stock }}</td><td><span @class(['hk-badge', 'is-active' => $product->available_stock > $product->minimum_stock])>{{ $product->availability_label }}</span></td><td><a class="hk-secondary" href="{{ route('housekeeping.stock.show', $product) }}">Gestionar stock</a></td></tr>
+@empty<tr><td colspan="9" class="hk-empty">No hay productos con estos filtros.</td></tr>@endforelse
 </tbody></table></div><x-housekeeping.pagination :paginator="$products"/>
 <h2 class="hk-stock-heading">Movimientos recientes</h2>
 @include('housekeeping.stock.movements')

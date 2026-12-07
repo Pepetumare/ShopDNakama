@@ -3,6 +3,7 @@
     <x-store.collection-card :product="$product"/>
 @else
 @php($available = $product->is_active && $product->category->is_active)
+@php($purchasable = $available && $product->available_stock > 0)
 <article class="product-card">
     <div class="product-image">
         @if($available)<a href="{{ route('producto.show', $product) }}" aria-label="Ver {{ $product->name }}">@endif
@@ -15,7 +16,7 @@
     </div>
     <div class="product-info">
         <h3>@if($available)<a href="{{ route('producto.show', $product) }}">{{ $product->name }}</a>@else{{ $product->name }}@endif</h3>
-        <small class="product-stock">{{ $available ? $product->stock_label : 'No disponible' }}</small>
+        <small class="product-stock">{{ $available ? $product->availability_label : 'No disponible' }}</small>
         <div class="price-row">
             <strong @class(['sale-price' => $product->on_sale])><x-store.price :amount="$product->current_price" /></strong>
             @if($product->on_sale)
@@ -25,7 +26,7 @@
                 @csrf
                 <input type="hidden" name="product_id" value="{{ $product->id }}">
                 <input type="hidden" name="quantity" value="1">
-                <button class="product-cart" type="submit" @disabled(!$available || $product->stock < 1) aria-label="{{ $available && $product->stock > 0 ? 'Agregar al carrito: '.$product->name : 'Agotado o no disponible: '.$product->name }}" title="{{ $product->stock > 0 ? 'Agregar al carrito' : 'Agotado' }}"><x-store.icon name="cart" size="19"/></button>
+                <button class="product-cart" type="submit" @disabled(!$purchasable) aria-label="{{ $purchasable ? 'Agregar al carrito: '.$product->name : 'Agotado o no disponible: '.$product->name }}" title="{{ $purchasable ? 'Agregar al carrito' : 'Agotado' }}"><x-store.icon name="cart" size="19"/></button>
             </form>
         </div>
     </div>

@@ -20,13 +20,13 @@ class CollectionController extends Controller
         $collection->load('category');
         $volumes = $collection->volumes()
             ->whereHas('product', fn (Builder $product) => $product->storefront())
-            ->with(['product' => fn ($product) => $product->with('images')->withFavoriteState($request->user()?->id)])
+            ->with(['product' => fn ($product) => $product->withAvailability()->with('images')->withFavoriteState($request->user()?->id)])
             ->orderBy('sort_order')->orderBy('volume_number')->get();
         abort_if($volumes->isEmpty(), 404);
 
         $requested = $request->integer('tomo');
         $selected = $volumes->firstWhere('volume_number', $requested)
-            ?? $volumes->first(fn (ProductCollectionVolume $volume) => $volume->product->stock > 0)
+            ?? $volumes->first(fn (ProductCollectionVolume $volume) => $volume->product->available_stock > 0)
             ?? $volumes->first();
 
         $details = $volumes->mapWithKeys(function (ProductCollectionVolume $volume) {
@@ -40,8 +40,8 @@ class CollectionController extends Controller
                 'id' => $product->id,
                 'name' => $product->name,
                 'sku' => $product->sku ?: 'Por confirmar',
-                'stock' => $product->stock,
-                'availability' => $product->stock_label,
+                'stock' => $product->available_stock,
+                'availability' => $product->availability_label,
                 'price' => Price::clp($product->current_price),
                 'previousPrice' => $product->on_sale ? Price::clp($product->price) : null,
                 'description' => $product->description ?: $product->short_description,

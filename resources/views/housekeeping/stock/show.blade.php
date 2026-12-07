@@ -2,7 +2,7 @@
 @section('title', 'Gestionar stock | Housekeeping')
 @section('content')
 <div class="hk-toolbar"><div class="hk-page-heading"><p>HOUSEKEEPING / STOCK</p><h1>{{ $product->name }}</h1><span>SKU: {{ $product->sku ?: 'Sin SKU' }} · {{ $product->category->name }}</span></div><a class="hk-secondary" href="{{ route('housekeeping.stock.index') }}">Volver al inventario</a></div>
-<div class="hk-stats"><div class="hk-stat"><span>Stock actual</span><strong>{{ $product->stock }}</strong><small>{{ $product->stock_label }}</small></div><div class="hk-stat"><span>Stock mínimo</span><strong>{{ $product->minimum_stock }}</strong><small>Umbral de alerta</small></div></div>
+<div class="hk-stats"><div class="hk-stat"><span>Stock físico</span><strong>{{ $product->stock }}</strong><small>Unidades registradas en inventario</small></div><div class="hk-stat"><span>Reservado</span><strong>{{ $product->reserved_stock }}</strong><small>Activas y vencidas aún protegidas</small></div><div class="hk-stat"><span>Disponible para compra</span><strong>{{ $product->available_stock }}</strong><small>{{ $product->availability_label }}</small></div><div class="hk-stat"><span>Stock mínimo</span><strong>{{ $product->minimum_stock }}</strong><small>Umbral de alerta</small></div></div>
 <div class="hk-detail-grid">
 <form class="hk-panel hk-form hk-status-form" method="post" action="{{ route('housekeeping.stock.store', $product) }}" @submit="if (!window.confirm('¿Confirmas este movimiento de inventario?')) $event.preventDefault()">@csrf
 <h2>Registrar movimiento</h2><input type="hidden" name="version" value="{{ $product->stock_version }}"><input type="hidden" name="token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">

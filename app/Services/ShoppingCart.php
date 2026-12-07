@@ -11,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class ShoppingCart
 {
+    public function __construct(private StockReservations $reservations) {}
+
     private function cart(Request $request): Cart
     {
         return $request->user()->cart()->firstOrCreate();
@@ -93,10 +95,9 @@ class ShoppingCart
             $current = (int) ($this->quantities($request)[$id] ?? 0);
             abort_if(! $add && $current === 0, 404);
             $desired = $add ? $current + $quantity : $quantity;
-            if ($desired < 1 || $desired > $product->stock) {
-                throw ValidationException::withMessages(['quantity' => $product->stock === 0
-                    ? 'Agotado. Este producto ya no tiene stock.'
-                    : 'Stock insuficiente. Disponibles: '.$product->stock.' unidades.']);
+            $available = $this->reservations->available($product);
+            if ($desired < 1 || $desired > $available) {
+                throw ValidationException::withMessages(['quantity' => 'Stock insuficiente. Disponibles para compra: '.$available.' unidades.']);
             }
             $this->save($request, $id, $desired);
         });
@@ -117,19 +118,22 @@ class ShoppingCart
     public function lines(Request $request): Collection
     {
         $quantities = $this->quantities($request);
-        $products = Product::visible()->with('images')->whereKey(array_keys($quantities))->get()->keyBy('id');
+        $products = Product::visible()->withAvailability()->with('images')->whereKey(array_keys($quantities))->get()->keyBy('id');
         $lines = collect();
         foreach ($quantities as $id => $quantity) {
             $product = $products->get($id);
-            $valid = $product ? min((int) $quantity, $product->stock) : 0;
-            if ($valid !== (int) $quantity) {
-                $this->save($request, (int) $id, $valid);
-                $request->session()->flash('cart-warning', 'Stock insuficiente o producto no disponible. Ajustamos tu carrito al stock actual.');
+            $requested = (int) $quantity;
+            if (! $product) {
+                $this->save($request, (int) $id, 0);
+
+                continue;
             }
-            if ($valid > 0) {
+            if ($requested > 0) {
                 // Integer cents keep totals exact; all prices come from the database.
                 $cents = (int) round((float) $product->current_price * 100);
-                $lines->push(['product' => $product, 'quantity' => $valid, 'price' => $cents / 100, 'subtotal' => $cents * $valid / 100]);
+                $lines->push(['product' => $product, 'quantity' => $requested, 'available_stock' => $product->available_stock,
+                    'stock_issue' => $requested > $product->available_stock, 'price' => $cents / 100,
+                    'subtotal' => $cents * $requested / 100]);
             }
         }
 
@@ -142,17 +146,21 @@ class ShoppingCart
         if (! $guest) {
             return;
         }
+        ksort($guest, SORT_NUMERIC);
         DB::transaction(function () use ($request, $guest) {
             $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            $hasShortage = false;
             foreach ($guest as $id => $quantity) {
                 $product = Product::visible()->whereKey($id)->lockForUpdate()->first();
                 $current = (int) ($this->quantities($request)[$id] ?? 0);
                 $desired = $current + (int) $quantity;
-                $valid = $product ? min($desired, $product->stock) : 0;
-                $this->save($request, (int) $id, $valid);
-                if ($valid !== $desired) {
-                    $request->session()->flash('cart-warning', 'Stock insuficiente o producto no disponible. Fusionamos tu carrito respetando el stock actual.');
+                $this->save($request, (int) $id, $product ? $desired : 0);
+                if ($product && $desired > $this->reservations->available($product)) {
+                    $hasShortage = true;
                 }
+            }
+            if ($hasShortage) {
+                $request->session()->flash('cart-warning', 'Algunos productos superan el stock disponible para compra. Conservamos tu carrito; revisa las unidades antes de continuar.');
             }
         });
         $request->session()->forget('cart');

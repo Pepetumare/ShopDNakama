@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Housekeeping;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Housekeeping\OrderFilterRequest;
 use App\Http\Requests\Housekeeping\UpdateOrderStatusRequest;
+use App\Models\CheckoutAttempt;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\User;
+use App\Services\StockReservations;
 use App\Services\TransactionalNotifications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
@@ -47,11 +50,36 @@ class OrderController extends Controller
         ]);
     }
 
-    public function show(Order $order): View
+    public function show(Order $order, StockReservations $stockReservations): View
     {
         Gate::authorize('manage', $order);
+        $reservations = $stockReservations->rows($order);
+        $attempt = CheckoutAttempt::where('order_id', $order->id)->first();
+        $holdReason = $stockReservations->holdReason($order, $attempt);
+        $productNames = Product::whereKey($reservations->keys())->pluck('name', 'id');
+        $reservations->transform(function ($row) use ($holdReason, $productNames) {
+            $isHeld = in_array($row->status, ['active', 'expired'], true);
+            $expired = $row->status === 'expired'
+                || ($row->status === 'active' && $row->expires_at && now()->gte(Carbon::parse($row->expires_at)));
+            $row->product_name = $productNames->get($row->product_id, 'Producto '.$row->product_id);
+            $row->display_status = match (true) {
+                $isHeld && $expired => 'Vencida pero retenida',
+                $row->status === 'active' => 'Activa',
+                $row->status === 'released' => 'Liberada',
+                $row->status === 'consumed' => 'Consumida',
+                default => $row->status,
+            };
+            $row->display_reason = $isHeld
+                ? ($holdReason ?? 'No consta una liberación; la reserva continúa retenida.')
+                : ($row->release_reason ?: null);
 
-        return view('housekeeping.orders.show', ['order' => $order->load(['user', 'items', 'customRequest'])]);
+            return $row;
+        });
+
+        return view('housekeeping.orders.show', [
+            'order' => $order->load(['user', 'items', 'customRequest']),
+            'reservations' => $reservations,
+        ]);
     }
 
     public function updateStatus(UpdateOrderStatusRequest $request, Order $order): RedirectResponse

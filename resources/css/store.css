@@ -1321,6 +1321,7 @@ min-height:0}
 .cart-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:28px;align-items:start}
 .cart-line{display:flex;gap:24px;padding:24px 0;border-bottom:1px solid var(--line)}
 .cart-line:first-child{padding-top:0}
+.cart-stock-warning{padding:12px 14px;margin:12px 0;border:1px solid #d9a441;border-radius:6px;background:#fff8e8;color:#5c4312;line-height:1.5}
 .cart-image{width:140px;flex-shrink:0;align-self:start}
 .cart-image img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px}
 .cart-description{min-width:0;flex:1}

@@ -32,7 +32,7 @@
                 <legend>Elige un tomo</legend>
                 <div class="manga-volume-grid">
                     @foreach($volumes as $volume)
-                        @php($available = $volume->product->stock > 0)
+                        @php($available = $volume->product->available_stock > 0)
                         <button type="button" class="manga-volume" @disabled(!$available)
                             aria-pressed="{{ $available && $selected === $volume->volume_number ? 'true' : 'false' }}"
                             aria-label="Tomo {{ $volume->volume_number }}{{ $available ? '' : ', agotado' }}"

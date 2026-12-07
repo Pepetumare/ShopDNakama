@@ -42,10 +42,10 @@ class CollectionController extends Controller
     {
         $categories = Category::orderBy('name')->pluck('name', 'id');
         $volumes = $collection->exists
-            ? $collection->volumes()->with('product.category')->orderBy('sort_order')->orderBy('volume_number')->get()
+            ? $collection->volumes()->with(['product' => fn ($query) => $query->withAvailability()->with('category')])->orderBy('sort_order')->orderBy('volume_number')->get()
             : collect();
         $products = $collection->exists
-            ? Product::whereDoesntHave('collectionVolume')->orderBy('name')->orderBy('id')->get(['id', 'name', 'sku'])
+            ? Product::withAvailability()->whereDoesntHave('collectionVolume')->orderBy('name')->orderBy('id')->get()
             : collect();
 
         return view('housekeeping.collections.form', compact('collection', 'categories', 'products', 'volumes'));

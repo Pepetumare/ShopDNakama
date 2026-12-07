@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSlug;
+use App\Services\StockReservations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 class Product extends Model
@@ -69,6 +71,57 @@ class Product extends Model
             ]));
     }
 
+    public static function heldStockSubquery(): QueryBuilder
+    {
+        return DB::table('stock_reservations')
+            ->select('product_id')
+            ->selectRaw('SUM(quantity) AS held_quantity')
+            ->whereIn('status', ['active', 'expired'])
+            ->groupBy('product_id');
+    }
+
+    public static function availableStockExpression(string $holdsAlias = 'stock_holds'): string
+    {
+        $held = "COALESCE({$holdsAlias}.held_quantity, 0)";
+
+        return "CASE WHEN products.stock > {$held} THEN products.stock - {$held} ELSE 0 END";
+    }
+
+    public function scopeWithAvailability(Builder $query): Builder
+    {
+        return $query->leftJoinSub(self::heldStockSubquery(), 'stock_holds', fn ($join) => $join->on('stock_holds.product_id', '=', 'products.id'))
+            ->addSelect('products.*')
+            ->selectRaw('COALESCE(stock_holds.held_quantity, 0) AS reserved_stock')
+            ->selectRaw(self::availableStockExpression().' AS available_stock');
+    }
+
+    public function getReservedStockAttribute(): int
+    {
+        if (array_key_exists('reserved_stock', $this->attributes)) {
+            return (int) $this->attributes['reserved_stock'];
+        }
+
+        return app(StockReservations::class)->held($this);
+    }
+
+    public function getAvailableStockAttribute(): int
+    {
+        if (array_key_exists('available_stock', $this->attributes)) {
+            return (int) $this->attributes['available_stock'];
+        }
+
+        return max(0, $this->stock - $this->reserved_stock);
+    }
+
+    public function getAvailabilityLabelAttribute(): string
+    {
+        return match (true) {
+            $this->available_stock > 5 => 'En stock',
+            $this->available_stock > 0 => 'Últimas unidades',
+            default => 'Agotado',
+        };
+    }
+
     public function scopeStoreFilters(Builder $query, array $filters): Builder
     {
         $category = $filters['categoria'] ?? '';
@@ -89,8 +142,8 @@ class Product extends Model
             default => null,
         };
         match ($filters['disponibilidad'] ?? '') {
-            'stock' => $query->where('stock', '>', 0),
-            'agotado' => $query->where('stock', 0),
+            'stock' => $query->whereRaw(self::availableStockExpression().' > 0'),
+            'agotado' => $query->whereRaw(self::availableStockExpression().' = 0'),
             default => null,
         };
 

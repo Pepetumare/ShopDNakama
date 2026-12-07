@@ -10,6 +10,17 @@
     <section class="hk-panel hk-detail-panel"><h2>Pago</h2><dl class="hk-detail-list"><div><dt>Método</dt><dd>{{ $order->payment_method_label }}</dd></div><div><dt>Estado de pago</dt><dd>{{ $order->payment_status_label }}</dd></div></dl><p class="hk-help">Información registrada del pago. No se realizan cobros ni reembolsos desde este panel.</p></section>
     <section class="hk-panel hk-detail-panel"><h2>Estado del pedido</h2><form method="post" action="{{ route('housekeeping.orders.status', $order) }}" class="hk-status-form">@csrf @method('PATCH')<div class="hk-field"><label for="order-status">Estado</label><select id="order-status" name="status" required>@foreach(\App\Models\Order::STATUSES as $value => $label)<option value="{{ $value }}" @selected(old('status', $order->status) === $value)>{{ $label }}</option>@endforeach</select></div><button type="submit" class="hk-button">Guardar estado</button></form><p class="hk-help">Este cambio actualiza el seguimiento del pedido. No modifica pagos ni stock automáticamente.</p></section>
 </div>
+<section class="hk-panel hk-detail-panel hk-stock-heading" aria-labelledby="reservation-heading">
+    <h2 id="reservation-heading">Reservas de inventario</h2>
+    <p class="hk-help">El estado «Pendiente de pago» no determina por sí solo si una reserva sigue activa. Las reservas activas y vencidas todavía cuentan como protegidas hasta que exista una liberación registrada.</p>
+    <div class="hk-table-wrap"><table class="hk-table"><caption class="hk-sr-only">Reservas de productos de este pedido</caption><thead><tr><th>Producto</th><th>Unidades</th><th>Estado de reserva</th><th>Vencimiento</th><th>Motivo o referencia</th></tr></thead><tbody>
+    @forelse($reservations as $reservation)
+        <tr><td>{{ $reservation->product_name }}</td><td>{{ $reservation->quantity }}</td><td>{{ $reservation->display_status }}</td><td>{{ $reservation->expires_at ?: 'No disponible' }}</td><td>{{ $reservation->display_reason ?: '—' }}</td></tr>
+    @empty
+        <tr><td colspan="5" class="hk-empty">Este pedido no tiene reservas registradas.</td></tr>
+    @endforelse
+    </tbody></table></div>
+</section>
 <x-orders.payment-reference :order="$order"/>
 @if($order->payment_method === 'mercadopago')<p><a class="hk-secondary" href="{{ route('housekeeping.payments.show', $order) }}">Ver conciliación de pagos</a></p>@endif
 @if($order->stock_restored_at)

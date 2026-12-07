@@ -16,7 +16,7 @@ class ProductController extends Controller
 {
     public function show(Request $request, Product $product, StorefrontListings $listings): View|RedirectResponse
     {
-        $product->load(['category', 'images']);
+        $product = Product::withAvailability()->with(['category', 'images'])->whereKey($product->id)->firstOrFail();
         abort_unless(Product::storefront()->whereKey($product->id)->exists(), 404);
         $volume = $product->collectionVolume;
         if ($volume && ($collection = ProductCollection::published()->find($volume->product_collection_id))) {

@@ -17,7 +17,7 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:255'], 'category_id' => ['nullable', 'integer', 'exists:categories,id'], 'state' => ['nullable', 'in:active,inactive']]);
-        $query = Product::with(['category', 'images']);
+        $query = Product::withAvailability()->with(['category', 'images']);
         if (filled($filters['q'] ?? null)) {
             $query->where(fn ($query) => $query->where('name', 'like', '%'.$filters['q'].'%')->orWhere('sku', 'like', '%'.$filters['q'].'%'));
         }

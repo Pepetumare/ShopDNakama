@@ -12,6 +12,9 @@ class StorefrontListings
 {
     public function query(array $filters, ?int $userId, bool $featured = false): Builder
     {
+        $seriesAvailabilitySql = Product::availableStockExpression('series_holds');
+        $listingAvailabilitySql = Product::availableStockExpression();
+        $held = Product::heldStockSubquery();
         $collections = ProductCollection::published()
             ->join('product_collection_volumes as volumes', 'volumes.product_collection_id', '=', 'product_collections.id')
             ->select(['volumes.product_id as volume_product_id', 'volumes.volume_number', 'volumes.sort_order as volume_order',
@@ -19,13 +22,15 @@ class StorefrontListings
                 'product_collections.name as series_name', 'product_collections.sort_order as series_order']);
 
         $availability = Product::storefront()
+            ->leftJoinSub(clone $held, 'series_holds', fn (JoinClause $join) => $join->on('series_holds.product_id', '=', 'products.id'))
             ->join('product_collection_volumes as member', 'member.product_id', '=', 'products.id')
             ->select('member.product_collection_id as availability_series_id')
-            ->selectRaw('MAX(CASE WHEN products.stock > 0 THEN member.product_collection_id END) AS stocked_series_id')
+            ->selectRaw("MAX(CASE WHEN {$seriesAvailabilitySql} > 0 THEN member.product_collection_id END) AS stocked_series_id")
             ->selectRaw('MAX(CASE WHEN products.is_featured = 1 THEN 1 ELSE 0 END) AS series_featured')
             ->groupBy('member.product_collection_id');
 
         $candidates = Product::storefront()
+            ->leftJoinSub(clone $held, 'stock_holds', fn (JoinClause $join) => $join->on('stock_holds.product_id', '=', 'products.id'))
             ->leftJoinSub($collections, 'series', fn (JoinClause $join) => $join->on('series.volume_product_id', '=', 'products.id'))
             ->leftJoinSub($availability, 'availability', fn (JoinClause $join) => $join->on('availability.availability_series_id', '=', 'series.series_id'))
             ->when($featured, fn (Builder $query) => $query->whereRaw('COALESCE(series_featured, products.is_featured) = 1'))
@@ -44,8 +49,8 @@ class StorefrontListings
         }
 
         match ($filters['disponibilidad'] ?? null) {
-            'stock' => $candidates->where('stock', '>', 0),
-            'agotado' => $candidates->where('stock', 0)->whereNull('stocked_series_id'),
+            'stock' => $candidates->whereRaw($listingAvailabilitySql.' > 0'),
+            'agotado' => $candidates->whereRaw($listingAvailabilitySql.' = 0')->whereNull('stocked_series_id'),
             default => null,
         };
 
@@ -62,14 +67,16 @@ class StorefrontListings
             default => '',
         };
         $candidates->select(['products.id', 'series_id', 'series_name', 'series_order', 'stocked_series_id'])
+            ->selectRaw('COALESCE(stock_holds.held_quantity, 0) AS reserved_stock')
+            ->selectRaw("{$listingAvailabilitySql} AS available_stock")
             ->selectRaw("ROW_NUMBER() OVER (
                 PARTITION BY series_id, CASE WHEN series_id IS NULL THEN products.id ELSE NULL END
-                ORDER BY {$order} CASE WHEN stock > 0 THEN 0 ELSE 1 END, volume_order, volume_number, products.id
+                ORDER BY {$order} CASE WHEN {$listingAvailabilitySql} > 0 THEN 0 ELSE 1 END, volume_order, volume_number, products.id
             ) AS listing_rank");
 
         return Product::query()->joinSub($candidates, 'listings', fn (JoinClause $join) => $join->on('listings.id', '=', 'products.id'))
             ->where('listing_rank', 1)
-            ->select(['products.*', 'listings.series_id', 'listings.stocked_series_id'])
+            ->select(['products.*', 'listings.series_id', 'listings.stocked_series_id', 'listings.reserved_stock', 'listings.available_stock'])
             ->with(['category', 'images', 'collectionVolume.collection'])
             ->withFavoriteState($userId);
     }

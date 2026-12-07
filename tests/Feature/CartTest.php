@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Order;
 use App\Models\User;
+use App\Services\StockReservations;
+use Illuminate\Support\Facades\DB;
 use Tests\StoreTestCase;
 
 class CartTest extends StoreTestCase
@@ -57,7 +60,28 @@ class CartTest extends StoreTestCase
         }
         $product->update(['stock' => 0]);
         $this->post('/carrito', ['product_id' => $product->id, 'quantity' => 1])->assertSessionHasErrors('quantity');
-        $this->get('/carrito')->assertSee('Tu carrito está vacío')->assertSee('Stock insuficiente');
+        $this->get('/carrito')->assertSee('Manga de prueba')->assertSee('Stock insuficiente. Disponibles para compra: 0 unidades.')
+            ->assertSee('Revisa el stock del carrito');
+        $this->assertSame(2, $user->cart->items->first()->quantity);
+    }
+
+    public function test_cart_rejects_quantity_above_protected_availability_without_changing_saved_quantity(): void
+    {
+        $product = $this->product(['stock' => 4]);
+        $order = Order::create(['payment_method' => 'mercadopago', 'subtotal' => 100, 'total' => 100]);
+        app(StockReservations::class)->reserve($order, [['product_id' => $product->id, 'quantity' => 2]]);
+        DB::table('stock_reservations')->where('order_id', $order->id)->update(['status' => 'expired']);
+
+        $this->post('/carrito', ['product_id' => $product->id, 'quantity' => 2])->assertSessionHasNoErrors();
+        $this->from('/carrito')->post('/carrito', ['product_id' => $product->id, 'quantity' => 1])
+            ->assertRedirect('/carrito')->assertSessionHasErrors(['quantity' => 'Stock insuficiente. Disponibles para compra: 2 unidades.']);
+        $this->assertSame(2, session('cart')[$product->id]);
+
+        $otherOrder = Order::create(['payment_method' => 'mercadopago', 'subtotal' => 100, 'total' => 100]);
+        app(StockReservations::class)->reserve($otherOrder, [['product_id' => $product->id, 'quantity' => 1]]);
+        $this->get('/carrito')->assertOk()->assertSee('Stock insuficiente. Disponibles para compra: 1 unidades.')
+            ->assertSee('Revisa el stock del carrito');
+        $this->assertSame(2, session('cart')[$product->id]);
     }
 
     public function test_missing_inactive_and_hidden_category_products_are_rejected(): void
@@ -97,7 +121,7 @@ class CartTest extends StoreTestCase
         $this->assertDatabaseHas('cart_items', ['cart_id' => $attacker->cart->id, 'quantity' => 1]);
     }
 
-    public function test_login_merges_guest_cart_once_and_limits_stock(): void
+    public function test_login_merges_guest_cart_once_and_preserves_quantity_above_current_stock(): void
     {
         $user = User::factory()->create();
         $product = $this->product(['stock' => 3]);
@@ -106,19 +130,21 @@ class CartTest extends StoreTestCase
         $this->post('/carrito', ['product_id' => $product->id, 'quantity' => 2]);
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect()->assertSessionMissing('cart')->assertSessionHas('cart-warning');
         $this->assertDatabaseCount('cart_items', 1);
-        $this->assertDatabaseHas('cart_items', ['cart_id' => $cart->id, 'quantity' => 3]);
-        $this->get('/carrito')->assertSee('data-cart-count="3"', false);
-        $this->get('/carrito')->assertSee('data-cart-count="3"', false);
+        $this->assertDatabaseHas('cart_items', ['cart_id' => $cart->id, 'quantity' => 4]);
+        $this->get('/carrito')->assertSee('data-cart-count="4"', false)->assertSee('Disponibles para compra: 3 unidades.')
+            ->assertSee('Revisa el stock del carrito');
+        $this->get('/carrito')->assertSee('data-cart-count="4"', false);
     }
 
-    public function test_stock_changes_and_unavailable_products_adjust_persisted_cart(): void
+    public function test_stock_changes_keep_cart_quantity_visible_and_unavailable_products_are_removed(): void
     {
         $user = User::factory()->create();
         $product = $this->product();
         $this->actingAs($user)->post('/carrito', ['product_id' => $product->id, 'quantity' => 5]);
         $product->update(['stock' => 2]);
-        $this->get('/carrito')->assertSee('data-cart-count="2"', false)->assertSee('Stock insuficiente');
-        $this->assertDatabaseHas('cart_items', ['quantity' => 2]);
+        $this->get('/carrito')->assertSee('data-cart-count="5"', false)->assertSee('Stock insuficiente. Disponibles para compra: 2 unidades.')
+            ->assertSee('Revisa el stock del carrito');
+        $this->assertDatabaseHas('cart_items', ['quantity' => 5]);
         $product->update(['is_active' => false]);
         $this->get('/carrito')->assertSee('Tu carrito está vacío');
         $this->assertDatabaseCount('cart_items', 0);

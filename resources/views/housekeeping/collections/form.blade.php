@@ -86,7 +86,7 @@
                         </span>
 
                         <span class="hk-volume-stock">
-                            {{ $product->stock }} unidades
+                            Físico {{ $product->stock }} · Reservado {{ $product->reserved_stock }} · Disponible {{ $product->available_stock }} · {{ $product->availability_label }}
                             @if (!$product->is_active || !$product->category->is_active)
                                 · No publicado
                             @endif
@@ -139,7 +139,7 @@
                         <option value="">Selecciona un producto sin colección</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" @selected((string) old('product_id') === (string) $product->id)>
-                                {{ $product->name }}{{ $product->sku ? ' · ' . $product->sku : '' }}</option>
+                                {{ $product->name }}{{ $product->sku ? ' · ' . $product->sku : '' }} · Disponible {{ $product->available_stock }}</option>
                         @endforeach
                     </select>
                 </div>

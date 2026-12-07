@@ -19,7 +19,7 @@ class StockController extends Controller
     public function index(Request $request)
     {
         $filters = $request->validate(['q' => 'nullable|string|max:255', 'category_id' => 'nullable|integer|exists:categories,id', 'state' => 'nullable|in:available,low,empty', 'type' => ['nullable', Rule::in(array_keys(StockMovement::TYPES))], 'date_from' => 'nullable|date_format:Y-m-d', 'date_to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('date_from'), 'after_or_equal:date_from')]]);
-        $products = Product::with(['category', 'images']);
+        $products = Product::withAvailability()->with(['category', 'images']);
         if (filled($filters['q'] ?? null)) {
             $products->where(fn ($q) => $q->where('name', 'like', '%'.$filters['q'].'%')->orWhere('sku', 'like', '%'.$filters['q'].'%'));
         }
@@ -27,9 +27,9 @@ class StockController extends Controller
             $products->where('category_id', $filters['category_id']);
         }
         match ($filters['state'] ?? '') {
-            'empty' => $products->where('stock', 0),
-            'low' => $products->where('stock', '>', 0)->whereColumn('stock', '<=', 'minimum_stock'),
-            'available' => $products->whereColumn('stock', '>', 'minimum_stock'),
+            'empty' => $products->whereRaw(Product::availableStockExpression().' = 0'),
+            'low' => $products->whereRaw(Product::availableStockExpression().' > 0 AND '.Product::availableStockExpression().' <= products.minimum_stock'),
+            'available' => $products->whereRaw(Product::availableStockExpression().' > products.minimum_stock'),
             default => null,
         };
         $movements = StockMovement::with(['product', 'user', 'order'])->whereIn('product_id', (clone $products)->select('products.id'));
@@ -43,19 +43,33 @@ class StockController extends Controller
             $movements->where('created_at', '<', Carbon::parse($filters['date_to'])->addDay());
         }
 
+        $availableStockSql = Product::availableStockExpression();
+        $summary = DB::table('products')->leftJoinSub(Product::heldStockSubquery(), 'stock_holds',
+            fn ($join) => $join->on('stock_holds.product_id', '=', 'products.id'))
+            ->selectRaw('COALESCE(SUM(products.stock), 0) AS physical_units')
+            ->selectRaw('COALESCE(SUM(COALESCE(stock_holds.held_quantity, 0)), 0) AS reserved_units')
+            ->selectRaw("COALESCE(SUM({$availableStockSql}), 0) AS available_units")
+            ->selectRaw("COALESCE(SUM(CASE WHEN {$availableStockSql} = 0 THEN 1 ELSE 0 END), 0) AS empty_products")
+            ->selectRaw("COALESCE(SUM(CASE WHEN {$availableStockSql} > 0 AND {$availableStockSql} <= products.minimum_stock THEN 1 ELSE 0 END), 0) AS low_products")
+            ->first();
+
         return view('housekeeping.stock.index', [
             'products' => $products->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
             'movements' => $movements->latest('id')->paginate(15, ['*'], 'movements_page')->withQueryString(),
             'categories' => Category::orderBy('name')->get(),
-            'units' => Product::sum('stock'),
-            'empty' => Product::where('stock', 0)->count(),
-            'low' => Product::where('stock', '>', 0)->whereColumn('stock', '<=', 'minimum_stock')->count(),
+            'physicalUnits' => (int) $summary->physical_units,
+            'reservedUnits' => (int) $summary->reserved_units,
+            'units' => (int) $summary->available_units,
+            'empty' => (int) $summary->empty_products,
+            'low' => (int) $summary->low_products,
         ]);
     }
 
     public function show(Product $product)
     {
-        return view('housekeeping.stock.show', ['product' => $product->load(['category', 'images']), 'movements' => StockMovement::with(['user', 'order'])->where('product_id', $product->id)->latest('id')->paginate(20)]);
+        $product = Product::withAvailability()->with(['category', 'images'])->whereKey($product->id)->firstOrFail();
+
+        return view('housekeeping.stock.show', ['product' => $product, 'movements' => StockMovement::with(['user', 'order'])->where('product_id', $product->id)->latest('id')->paginate(20)]);
     }
 
     public function store(Request $request, Product $product, StockManager $stock)

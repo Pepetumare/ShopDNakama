@@ -23,7 +23,9 @@ class HousekeepingController extends Controller
             'stats' => [
                 'Productos' => Product::count(), 'Categorías' => Category::count(),
                 'Usuarios registrados' => User::count(),
-                'Productos con stock bajo' => Product::where('is_active', true)->where('stock', '>', 0)->whereColumn('stock', '<=', 'minimum_stock')->count(),
+                'Productos con stock bajo' => Product::query()->withAvailability()->where('products.is_active', true)
+                    ->whereRaw(Product::availableStockExpression().' > 0 AND '.Product::availableStockExpression().' <= products.minimum_stock')
+                    ->count('products.id'),
             ],
         ]);
     }

@@ -3,9 +3,11 @@
 @section('content')
 <div class="shop-container cart-page">
     <h1>Mi carrito</h1>
+    @if(session('cart-warning'))<p class="cart-stock-warning" role="status">{{ session('cart-warning') }}</p>@endif
     @if($lines->isEmpty())
         <div class="account-empty"><x-store.icon name="cart" size="38"/><h2>Tu carrito está vacío</h2><p>Encuentra tu próximo tesoro nakama.</p><a class="shop-button green" href="{{ route('catalogo') }}">Explorar catálogo</a></div>
     @else
+        @php($hasStockIssues = $lines->contains(fn ($line) => $line['stock_issue']))
         <div class="cart-layout">
             <div class="cart-lines">
                 @foreach($lines as $line)
@@ -15,13 +17,14 @@
                         <div class="cart-description">
                             <h2><a href="{{ route('producto.show', $product) }}">{{ $product->name }}</a></h2>
                             <p>Precio: <x-store.price :amount="$line['price']"/></p>
+                            @if($line['stock_issue'])<p class="cart-stock-warning" role="alert">Stock insuficiente. Disponibles para compra: {{ $line['available_stock'] }} unidades.</p>@endif
                             <form method="post" action="{{ route('cart.update', $product->id) }}" x-data="{ quantity: {{ $line['quantity'] }} }" class="cart-quantity-form">
                                 @csrf @method('PATCH')
                                 <label for="quantity-{{ $product->id }}">Cantidad</label>
                                 <div class="quantity-control">
                                     <button type="button" @click="quantity = Math.max(1, Number(quantity) - 1)" :disabled="quantity <= 1" aria-label="Disminuir cantidad de {{ $product->name }}">−</button>
-                                    <input id="quantity-{{ $product->id }}" type="number" name="quantity" min="1" max="{{ $product->stock }}" step="1" required value="{{ $line['quantity'] }}" x-model.number="quantity" @change="quantity = Math.min({{ $product->stock }}, Math.max(1, Math.floor(Number(quantity) || 1)))">
-                                    <button type="button" @click="quantity = Math.min({{ $product->stock }}, Number(quantity) + 1)" :disabled="quantity >= {{ $product->stock }}" aria-label="Aumentar cantidad de {{ $product->name }}">+</button>
+                                    <input id="quantity-{{ $product->id }}" type="number" name="quantity" min="1" max="{{ max(1, $line['available_stock']) }}" step="1" required value="{{ $line['quantity'] }}" x-model.number="quantity">
+                                    <button type="button" @click="quantity = Math.min({{ max(1, $line['available_stock']) }}, Number(quantity) + 1)" :disabled="quantity >= {{ max(1, $line['available_stock']) }}" aria-label="Aumentar cantidad de {{ $product->name }}">+</button>
                                 </div>
                                 <button class="shop-button green" type="submit">Actualizar</button>
                             </form>
@@ -46,7 +49,12 @@
                     @if($couponQuote['discount_cents'] > 0)<div><dt>Descuento ({{ $couponQuote['code'] }})</dt><dd>−<x-store.price :amount="$couponQuote['discount_cents'] / 100"/></dd></div>@endif
                     <div><dt>Envío</dt><dd>Por pagar</dd></div><div class="cart-total"><dt>Total a pagar ahora</dt><dd><x-store.price :amount="$payableTotal"/></dd></div></dl>
                 <p>El costo del transporte no está incluido en esta compra. Deberás pagarlo directamente a la empresa transportista al recibir o retirar tu pedido.</p>
-                <a class="shop-button red" href="{{ route('checkout') }}">Continuar compra <x-store.icon name="arrow" size="18"/></a>
+                @if($hasStockIssues)
+                    <p>Reduce las cantidades o elimina los productos sin unidades disponibles antes de continuar.</p>
+                    <button class="shop-button red" type="button" disabled>Revisa el stock del carrito</button>
+                @else
+                    <a class="shop-button red" href="{{ route('checkout') }}">Continuar compra <x-store.icon name="arrow" size="18"/></a>
+                @endif
             </aside>
         </div>
     @endif
