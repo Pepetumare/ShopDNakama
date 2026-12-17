@@ -3819,3 +3819,37 @@ button {
         cursor: text;
     }
 }
+
+.brand-logo--custom {
+    width: 125px;
+    height: 125px;
+    object-fit: contain;
+    border-radius: 0;
+}
+
+.footer-brand img.brand-logo--custom {
+    width: 75px;
+    height: 75px;
+    flex-shrink: 0;
+}
+
+.hero-art--custom {
+    background-image: var(--hero-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+@media(max-width:1199px) {
+    .brand-logo--custom {
+        width: 105px;
+        height: 105px;
+    }
+}
+
+@media(max-width:767px) {
+    .brand-logo--custom {
+        width: 75px;
+        height: 75px;
+    }
+}

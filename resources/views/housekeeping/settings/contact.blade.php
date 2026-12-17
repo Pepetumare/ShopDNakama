@@ -2,6 +2,7 @@
 @section('title', 'Configuración | Housekeeping')
 @section('content')
 <div class="hk-page-heading"><p>HOUSEKEEPING / CONFIGURACIÓN</p><h1>Contacto y redes</h1><span>Administra la información pública de la tienda.</span></div>
+<nav class="hk-settings-links" aria-label="Configuración de la tienda"><a href="{{ route('housekeeping.settings.contact.edit') }}" aria-current="page">Contacto y redes</a><a href="{{ route('housekeeping.settings.branding.edit') }}">Imágenes de la tienda</a></nav>
 <form class="hk-panel hk-form hk-contact-settings" method="post" action="{{ route('housekeeping.settings.contact.update') }}">
     @csrf @method('PUT')
     <h2>Ubicación</h2>

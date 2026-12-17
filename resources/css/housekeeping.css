@@ -98,6 +98,32 @@ svg{flex-shrink:0;vertical-align:middle}
 .hk-button:hover{background:#045923}
 .hk-contact-settings h2{margin:28px 0 16px;padding-bottom:10px;border-bottom:1px solid var(--hk-line);font-size:19px}
 .hk-contact-settings h2:first-of-type{margin-top:0}
+.hk-settings-links{display:flex;gap:20px;flex-wrap:wrap;margin:-8px 0 22px;border-bottom:1px solid var(--hk-line)}
+.hk-settings-links a{display:inline-flex;padding:10px 2px;color:var(--hk-muted);font-weight:600;text-underline-offset:4px}
+.hk-settings-links a[aria-current="page"]{color:var(--hk-green);text-decoration:underline;text-decoration-thickness:2px}
+.hk-settings-links a:focus-visible{outline:3px solid #f4b400;outline-offset:2px}
+.hk-branding-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.hk-branding-section{padding:22px;min-width:0}
+.hk-branding-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.hk-branding-heading h2{margin:0 0 6px;font-size:19px}
+.hk-branding-heading p{margin:0;color:var(--hk-muted);font-size:13px;line-height:1.45}
+.hk-branding-state{flex:none;padding:5px 9px;border:1px solid var(--hk-line);border-radius:999px;color:var(--hk-dark);font-size:12px;font-weight:700}
+.hk-branding-preview{display:grid;place-items:center;min-height:180px;margin-bottom:16px;padding:18px;background:#f4f6f4;border:1px solid var(--hk-line);border-radius:6px}
+.hk-branding-preview--logo img,.hk-branding-preview--logo .reference-art{width:min(100%,180px);height:150px;object-fit:contain}
+.hk-branding-preview--logo .reference-art{background-color:transparent}
+.hk-branding-preview--hero{position:relative;display:block;min-height:190px;overflow:hidden;padding:0;background:#f7f7f5}
+.hk-branding-hero-image{position:absolute;inset:0 0 0 38%;background:#e8ebe8}
+.hk-branding-hero-image img,.hk-branding-hero-original{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.hk-branding-hero-original{background-image:var(--shop-reference);background-size:100% auto;background-position:center 15.84%;background-repeat:no-repeat}
+.hk-branding-hero-copy{position:relative;display:block;width:64%;padding:35px 18px;background:linear-gradient(90deg,#f7f7f5 0%,#f7f7f5ed 72%,#f7f7f500 100%);font-size:20px;font-weight:700;line-height:1.25}
+.hk-branding-hero-copy strong{color:var(--hk-green)}
+.hk-branding-warning{margin:0 0 14px;color:#7a4e00;font-size:13px;line-height:1.45}
+.hk-branding-form{display:grid;gap:16px}
+.hk-branding-form .hk-form-actions{display:flex;gap:10px;flex-wrap:wrap;margin:0;padding:0;border:0}
+.hk-branding-form .hk-secondary{min-height:42px;padding:10px 14px}
+.hk-branding-form .hk-secondary:disabled{cursor:not-allowed;opacity:.55}
+@media(max-width:1000px){.hk-branding-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:767px){.hk-branding-section{padding:18px}.hk-branding-heading{gap:10px}.hk-branding-preview--hero{min-height:170px}.hk-branding-hero-copy{padding:30px 14px;font-size:18px}}
 .hk-contact-settings .hk-field small{display:block;margin-top:6px;color:var(--hk-muted);line-height:1.45}
 .hk-contact-settings textarea{min-height:88px;resize:vertical}
 .hk-contact-settings .hk-checkbox{display:flex;align-items:flex-start;gap:9px}

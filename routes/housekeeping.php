@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Housekeeping\CategoryController;
-use App\Http\Controllers\Housekeeping\CouponController;
 use App\Http\Controllers\Housekeeping\CollectionController;
 use App\Http\Controllers\Housekeeping\ContactSettingsController;
+use App\Http\Controllers\Housekeeping\CouponController;
 use App\Http\Controllers\Housekeeping\CustomerController;
 use App\Http\Controllers\Housekeeping\CustomRequestController;
 use App\Http\Controllers\Housekeeping\EmailController;
@@ -12,6 +12,7 @@ use App\Http\Controllers\Housekeeping\OrderController;
 use App\Http\Controllers\Housekeeping\PaymentReconciliationController;
 use App\Http\Controllers\Housekeeping\ProductController;
 use App\Http\Controllers\Housekeeping\StockController;
+use App\Http\Controllers\Housekeeping\StorefrontBrandingController;
 use App\Http\Controllers\HousekeepingController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,11 @@ Route::middleware(['auth', 'admin'])->prefix('housekeeping')->name('housekeeping
     Route::get('/cupones/{coupon}/historial', [CouponController::class, 'history'])->name('coupons.history');
     Route::get('/configuracion', [ContactSettingsController::class, 'edit'])->name('settings.contact.edit');
     Route::put('/configuracion/contacto', [ContactSettingsController::class, 'update'])->name('settings.contact.update');
+    Route::get('/configuracion/imagenes', [StorefrontBrandingController::class, 'edit'])->name('settings.branding.edit');
+    Route::post('/configuracion/imagenes/logo', [StorefrontBrandingController::class, 'updateLogo'])->name('settings.branding.logo');
+    Route::post('/configuracion/imagenes/logo/restaurar', [StorefrontBrandingController::class, 'restoreLogo'])->name('settings.branding.logo.restore');
+    Route::post('/configuracion/imagenes/hero', [StorefrontBrandingController::class, 'updateHero'])->name('settings.branding.hero');
+    Route::post('/configuracion/imagenes/hero/restaurar', [StorefrontBrandingController::class, 'restoreHero'])->name('settings.branding.hero.restore');
     Route::post('/emails/{notification}/retry', [EmailController::class, 'retry'])->middleware('throttle:5,1')->name('emails.retry');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');

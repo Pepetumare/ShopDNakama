@@ -2,8 +2,8 @@
 @php($contact = $contactSettings ?? app(\App\Support\PublicContactSettings::class)->values())
 <footer class="shop-footer" id="contacto">
     <div class="shop-container footer-grid">
-        <div class="footer-brand"><a href="{{ route('home') }}"><x-store.art :x="30" :y="42"
-                    :w="113" :h="113" label="Shop D. Nakama" /><strong>SHOP D. NAKAMA</strong></a>
+        <div class="footer-brand"><a href="{{ route('home') }}">@if ($storefrontBranding->logo()['custom'])<img class="brand-logo--custom" src="{{ $storefrontBranding->logo()['url'] }}" alt="">@else<x-store.art :x="30" :y="42"
+                    :w="113" :h="113" label="Shop D. Nakama" />@endif<strong>SHOP D. NAKAMA</strong></a>
             <p>Anime · Manga · Figuras · Merch · Cultura Geek<br>Más que una tienda, somos una comunidad de
                 nakamas.<br>Productos que conectan con tus pasiones.</p>
         </div>

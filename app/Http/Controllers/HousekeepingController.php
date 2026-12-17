@@ -40,6 +40,7 @@ class HousekeepingController extends Controller
             'pedidos' => route('housekeeping.orders.index'),
             'clientes' => route('housekeeping.customers.index'),
             'cupones' => route('housekeeping.coupons.index'),
+            'configuracion' => route('housekeeping.settings.contact.edit'),
             default => route('housekeeping.module', $module),
         };
     }
@@ -48,7 +49,7 @@ class HousekeepingController extends Controller
     {
         abort_unless(isset(self::MODULES[$module]), 404);
 
-        if (in_array($module, ['productos', 'categorias', 'pedidos', 'clientes', 'cupones'])) {
+        if (in_array($module, ['productos', 'categorias', 'pedidos', 'clientes', 'cupones', 'configuracion'])) {
             return redirect(self::moduleUrl($module));
         }
 
