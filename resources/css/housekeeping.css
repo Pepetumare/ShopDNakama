@@ -319,3 +319,46 @@ svg{flex-shrink:0;vertical-align:middle}
         grid-row: 1 / 3;
     }
 }
+
+/* Gift Cards: gestión, emisión por lotes y archivos para impresión. */
+.gift-card-toolbar{align-items:center}
+.gift-card-toolbar .hk-page-heading{max-width:70ch}
+.gift-card-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 34px}
+.gift-card-section{margin:34px 0}
+.gift-card-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:0 0 14px}
+.gift-card-section-heading h2{font-size:21px;margin:0}
+.gift-card-section-heading>span{color:var(--hk-muted);font-size:13px}
+.gift-card-search{display:grid;grid-template-columns:minmax(200px,2fr) minmax(160px,1fr) minmax(150px,1fr) auto;align-items:end;gap:16px;margin:0 0 14px;padding:20px}
+.gift-card-search .hk-field{margin:0}
+.gift-card-search .hk-button{min-width:100px}
+.gift-card-clear-search{display:flex;align-items:center;gap:12px;margin:-4px 0 16px}
+.gift-card-clear-search p{margin:0;color:var(--hk-muted);font-size:13px}
+.gift-card-state{display:inline-block;padding:4px 9px;border-radius:999px;background:#edf2ee;color:#243b2c;font-size:12px;font-weight:700;white-space:nowrap}
+.gift-card-state--active{background:#e3f2e8;color:#045923}
+.gift-card-state--blocked,.gift-card-state--review_required{background:#fff1d1;color:#674800}
+.gift-card-state--spent,.gift-card-state--void{background:#f1f1f1;color:#4b4b4b}
+.gift-card-create-form{margin-bottom:24px}
+.gift-card-preview-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr);gap:24px;margin-top:24px;align-items:center}
+.gift-card-preview{display:grid;min-height:240px;place-items:center;padding:16px;background:#f5f6f5;border-radius:8px}
+.gift-card-preview img{display:block;width:100%;max-height:300px;object-fit:contain}
+.gift-card-estimate{margin:0;padding:18px 20px;background:#f5f6f5;border-radius:8px}
+.gift-card-estimate>div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #dfe4e0}
+.gift-card-estimate dt{color:var(--hk-muted)}
+.gift-card-estimate dd{margin:0;text-align:right;font-weight:700}
+.gift-card-estimate>div:last-of-type dd{color:var(--hk-green)}
+.gift-card-estimate p,.gift-card-print-note p{margin:14px 0 0;color:var(--hk-muted);line-height:1.55}
+.gift-card-print-note{max-width:920px}
+.gift-card-print-note h2{margin:0;font-size:19px}
+.gift-card-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.gift-card-batch-summary{margin:20px 0 28px}
+.gift-card-private-code{margin-bottom:22px}
+.gift-card-private-code h2{font-size:18px;margin:0 0 8px}
+.gift-card-private-code p{color:var(--hk-muted);line-height:1.5}
+.gift-card-private-code code{display:block;max-width:100%;overflow-wrap:anywhere;padding:14px;background:#f5f6f5;border-radius:6px;font-size:clamp(14px,2vw,20px);font-weight:700;letter-spacing:.04em;color:var(--hk-dark)}
+.gift-card-download-actions{margin:20px 0 30px}
+.gift-card-download-actions a{min-height:42px;display:inline-flex;align-items:center}
+.gift-card-section .hk-table td small{color:var(--hk-muted)}
+.gift-card-section .hk-table td:first-child strong{overflow-wrap:anywhere}
+@media(max-width:1100px){.gift-card-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gift-card-search{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.gift-card-toolbar{align-items:stretch}.gift-card-toolbar>.hk-button,.gift-card-toolbar>.gift-card-actions{width:100%}.gift-card-toolbar>.gift-card-actions>*{flex:1}.gift-card-section-heading{align-items:start;flex-direction:column;gap:5px}.gift-card-preview-row{grid-template-columns:minmax(0,1fr);gap:14px}.gift-card-preview{min-height:150px}.gift-card-search{grid-template-columns:minmax(0,1fr);padding:18px}.gift-card-search .hk-button{width:100%}.gift-card-download-actions{align-items:stretch;flex-direction:column}.gift-card-download-actions a{justify-content:center}.gift-card-batch-summary{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.gift-card-stats{gap:10px}.gift-card-stats .hk-stat{padding:13px}.gift-card-stats .hk-stat strong{font-size:24px}.gift-card-stats .hk-stat>span{font-size:12px}.gift-card-actions{align-items:stretch;flex-direction:column}.gift-card-actions>*{justify-content:center}}
