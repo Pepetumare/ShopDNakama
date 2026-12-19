@@ -9,6 +9,7 @@ use App\Models\GiftCardBatch;
 use App\Models\GiftCardTemplate;
 use App\Services\GiftCardArtwork;
 use App\Services\GiftCardCodeService;
+use App\Services\GiftCardPrintProfile;
 use App\Services\GiftCardPrintService;
 use App\Services\GiftCardZipService;
 use Illuminate\Database\QueryException;
@@ -167,13 +168,17 @@ class GiftCardController extends Controller
         return to_route('housekeeping.gift-cards.batches.show', $batch)->with('status', 'Lote generado. Las tarjetas permanecen pendientes de activación.');
     }
 
-    public function showBatch(GiftCardBatch $batch)
+    public function showBatch(GiftCardBatch $batch, GiftCardPrintProfile $printProfile)
     {
         $batch->load(['template', 'creator', 'adminEvents.actor'])->loadCount('cards');
 
         return view('housekeeping.gift-cards.batch', [
             'batch' => $batch,
             'cards' => $batch->cards()->with('template')->orderBy('id')->paginate(50),
+            'printProfile' => $printProfile->current(),
+            'paperProfiles' => config('gift_cards.print.paper_profiles', []),
+            'flipModes' => ['left_right' => 'Izquierda / derecha (eje vertical)', 'top_bottom' => 'Arriba / abajo (eje horizontal)'],
+            'offsetLimit' => (float) config('gift_cards.print.offset_limit_mm', 5),
         ]);
     }
 
@@ -217,10 +222,77 @@ class GiftCardController extends Controller
     {
         $cards = $batch->cards()->with('template')->orderBy('id')->limit(51)->get();
         abort_if($cards->count() > (int) config('gift_cards.batch_limit', 50), 413, 'El lote supera el límite de impresión configurado.');
-        $pdf = $print->pdf($cards);
+        $pdf = $print->pdf($cards, app(GiftCardPrintProfile::class)->current());
         $this->audit($request, $batch, null, 'batch_pdf_download_requested', ['quantity' => $cards->count()]);
 
         return response()->streamDownload(fn () => print $pdf, $batch->batch_reference.'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
+    public function batchFrontsPdf(Request $request, GiftCardBatch $batch, GiftCardPrintService $print, GiftCardPrintProfile $printProfile): StreamedResponse
+    {
+        $cards = $this->cardsForPrinting($batch);
+        $settings = $printProfile->current();
+        $pdf = $print->frontsPdf($cards, $settings);
+        $this->audit($request, $batch, null, 'batch_fronts_pdf_download_requested', ['quantity' => $cards->count(), 'paper_profile' => $settings['paper_profile']]);
+
+        return response()->streamDownload(fn () => print $pdf, $this->printFilename($batch, 'Frentes', $settings), ['Content-Type' => 'application/pdf']);
+    }
+
+    public function batchBacksPdf(Request $request, GiftCardBatch $batch, GiftCardPrintService $print, GiftCardPrintProfile $printProfile): StreamedResponse
+    {
+        $cards = $this->cardsForPrinting($batch);
+        $settings = $printProfile->current();
+        $pdf = $print->backsPdf($cards, $settings);
+        $this->audit($request, $batch, null, 'batch_backs_pdf_download_requested', ['quantity' => $cards->count(), 'paper_profile' => $settings['paper_profile'], 'reverse_page_order' => $settings['reverse_page_order']]);
+
+        return response()->streamDownload(fn () => print $pdf, $this->printFilename($batch, 'Reversos', $settings), ['Content-Type' => 'application/pdf']);
+    }
+
+    public function calibrationFront(Request $request, GiftCardBatch $batch, GiftCardPrintService $print, GiftCardPrintProfile $printProfile): StreamedResponse
+    {
+        return $this->calibrationResponse($request, $batch, $print, $printProfile, 'front');
+    }
+
+    public function calibrationBack(Request $request, GiftCardBatch $batch, GiftCardPrintService $print, GiftCardPrintProfile $printProfile): StreamedResponse
+    {
+        return $this->calibrationResponse($request, $batch, $print, $printProfile, 'back');
+    }
+
+    public function savePrintProfile(Request $request, GiftCardBatch $batch, GiftCardPrintProfile $printProfile)
+    {
+        $validator = Validator::make($request->all(), [
+            'paper_profile' => ['required', 'string', Rule::in(array_keys(config('gift_cards.print.paper_profiles', [])))],
+            'flip_mode' => ['required', 'string', Rule::in(['left_right', 'top_bottom'])],
+            'rotate_180' => ['required', 'boolean'],
+            'offset_x_mm' => ['required', 'numeric', 'between:-'.config('gift_cards.print.offset_limit_mm', 5).','.config('gift_cards.print.offset_limit_mm', 5)],
+            'offset_y_mm' => ['required', 'numeric', 'between:-'.config('gift_cards.print.offset_limit_mm', 5).','.config('gift_cards.print.offset_limit_mm', 5)],
+            'reverse_page_order' => ['required', 'boolean'],
+            'cut_guides' => ['required', 'boolean'],
+        ]);
+        $validator->after(function ($validator) use ($request): void {
+            foreach (['offset_x_mm', 'offset_y_mm'] as $field) {
+                if (! is_numeric($request->input($field))) {
+                    continue;
+                }
+                $steps = (float) $request->input($field) / (float) config('gift_cards.print.offset_step_mm', 0.25);
+                if (abs($steps - round($steps)) > 0.00001) {
+                    $validator->errors()->add($field, 'El ajuste debe avanzar en pasos de 0,25 mm.');
+                }
+            }
+        });
+        $data = $validator->validate();
+        $settings = $printProfile->save([
+            'paper_profile' => $data['paper_profile'],
+            'flip_mode' => $data['flip_mode'],
+            'rotate_180' => $request->boolean('rotate_180'),
+            'offset_x_mm' => (float) $data['offset_x_mm'],
+            'offset_y_mm' => (float) $data['offset_y_mm'],
+            'reverse_page_order' => $request->boolean('reverse_page_order'),
+            'cut_guides' => $request->boolean('cut_guides'),
+        ]);
+        $this->audit($request, $batch, null, 'print_profile_updated', $settings);
+
+        return to_route('housekeeping.gift-cards.batches.show', $batch)->with('status', 'Perfil de impresión guardado en el almacenamiento privado de este servidor.');
     }
 
     public function batchZip(Request $request, GiftCardBatch $batch, GiftCardZipService $zipService)
@@ -229,6 +301,28 @@ class GiftCardController extends Controller
         $this->audit($request, $batch, null, 'batch_zip_download_requested', ['quantity' => $batch->quantity]);
 
         return response()->download($path, $batch->batch_reference.'.zip', ['Content-Type' => 'application/zip'])->deleteFileAfterSend(true);
+    }
+
+    private function cardsForPrinting(GiftCardBatch $batch)
+    {
+        $cards = $batch->cards()->with('template')->orderBy('id')->limit(51)->get();
+        abort_if($cards->count() > (int) config('gift_cards.batch_limit', 50), 413, 'El lote supera el límite de impresión configurado.');
+
+        return $cards;
+    }
+
+    private function printFilename(GiftCardBatch $batch, string $side, array $settings): string
+    {
+        return $batch->batch_reference.'-'.$side.'-'.$settings['paper_profile'].'.pdf';
+    }
+
+    private function calibrationResponse(Request $request, GiftCardBatch $batch, GiftCardPrintService $print, GiftCardPrintProfile $printProfile, string $side): StreamedResponse
+    {
+        $settings = $printProfile->current();
+        $pdf = $print->calibrationPdf($side, $settings);
+        $this->audit($request, $batch, null, 'print_calibration_'.$side.'_requested', ['paper_profile' => $settings['paper_profile']]);
+
+        return response()->streamDownload(fn () => print $pdf, $batch->batch_reference.'-Calibracion-'.($side === 'front' ? 'Frente' : 'Reverso').'-'.$settings['paper_profile'].'.pdf', ['Content-Type' => 'application/pdf']);
     }
 
     private function resolveIdempotentBatch(GiftCardBatch $batch, array $data, int $actorId)

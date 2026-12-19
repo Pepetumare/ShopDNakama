@@ -9,6 +9,7 @@ use App\Models\GiftCardTemplate;
 use App\Models\User;
 use App\Services\GiftCardArtwork;
 use App\Services\GiftCardCodeService;
+use App\Services\GiftCardPrintProfile;
 use App\Services\GiftCardPrintService;
 use App\Services\GiftCardZipService;
 use Illuminate\Support\Str;
@@ -16,10 +17,22 @@ use Tests\StoreTestCase;
 
 class GiftCardManagementTest extends StoreTestCase
 {
+    private string $printProfilePath;
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['app.key' => 'base64:'.base64_encode(str_repeat('g', 32))]);
+        $this->printProfilePath = storage_path('framework/testing/gift-card-print-profile-'.Str::uuid().'.json');
+        config(['gift_cards.print.profile_path' => $this->printProfilePath]);
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_file($this->printProfilePath)) {
+            @unlink($this->printProfilePath);
+        }
+        parent::tearDown();
     }
 
     public function test_gift_card_module_is_only_available_to_administrators(): void
@@ -131,10 +144,141 @@ class GiftCardManagementTest extends StoreTestCase
     public function test_print_pdf_is_duplex_and_uses_original_front_art(): void
     {
         [$card] = $this->makeCard();
-        $pdf = app(GiftCardPrintService::class)->pdf([$card]);
+        $service = app(GiftCardPrintService::class);
+        $pdf = $service->pdf([$card]);
+        $fronts = $service->frontsPdf([$card]);
+        $backs = $service->backsPdf([$card]);
         $this->assertStringStartsWith('%PDF-', $pdf);
         $this->assertStringContainsString('/Count 2', $pdf);
+        $this->assertStringContainsString('/Count 1', $fronts);
+        $this->assertStringContainsString('/Count 1', $backs);
+        $this->assertPdfPageSize($fronts, 100, 150);
+        $this->assertPdfPageSize($backs, 100, 150);
         $this->assertGreaterThan(strlen(file_get_contents(public_path('giftcards/008_Giftcard_10000.png'))), strlen($pdf));
+    }
+
+    public function test_print_geometry_matches_both_paper_profiles_and_flip_transformations(): void
+    {
+        [$cardA] = $this->makeCard();
+        [$cardB] = $this->makeCard();
+        $service = app(GiftCardPrintService::class);
+        $standard = $service->geometry(['paper_profile' => '10x15']);
+        $this->assertSame(100.0, $standard['paper_width_mm']);
+        $this->assertSame(150.0, $standard['paper_height_mm']);
+        $this->assertSame(85.6, $standard['card_width_mm']);
+        $this->assertSame(54.0, $standard['card_height_mm']);
+        $this->assertSame(4.0, $standard['card_gap_mm']);
+        $this->assertSame([['x_mm' => 7.2, 'y_mm' => 16.0], ['x_mm' => 7.2, 'y_mm' => 74.0]], $standard['front_slots']);
+        $this->assertSame($standard['front_slots'], $standard['back_slots']);
+
+        $fourBySix = $service->geometry(['paper_profile' => '4x6']);
+        $this->assertSame(101.6, $fourBySix['paper_width_mm']);
+        $this->assertSame(152.4, $fourBySix['paper_height_mm']);
+        $this->assertSame([['x_mm' => 8.0, 'y_mm' => 18.4], ['x_mm' => 8.0, 'y_mm' => 76.4]], $fourBySix['front_slots']);
+
+        $flipped = $service->geometry(['flip_mode' => 'top_bottom']);
+        $this->assertSame([['x_mm' => 7.2, 'y_mm' => 80.0], ['x_mm' => 7.2, 'y_mm' => 22.0]], $flipped['back_slots']);
+        $adjusted = $service->geometry(['flip_mode' => 'top_bottom', 'offset_x_mm' => 0.25, 'offset_y_mm' => -0.5]);
+        $this->assertSame([['x_mm' => 7.45, 'y_mm' => 79.5], ['x_mm' => 7.45, 'y_mm' => 21.5]], $adjusted['back_slots']);
+
+        $frontPlacements = $service->placements([$cardA, $cardB], 'front');
+        $backPlacements = $service->placements([$cardA, $cardB], 'back', ['flip_mode' => 'top_bottom', 'rotate_180' => true]);
+        $this->assertSame([$cardA->uuid, $cardB->uuid], array_column($frontPlacements, 'card_uuid'));
+        $this->assertSame([$cardA->uuid, $cardB->uuid], array_column($backPlacements, 'card_uuid'));
+        $this->assertSame([0, 1], array_column($backPlacements, 'slot'));
+        $this->assertSame([true, true], array_column($backPlacements, 'rotate_180'));
+    }
+
+    public function test_print_sheet_counts_and_odd_lot_keep_blank_slots_without_duplicating_cards(): void
+    {
+        [$card] = $this->makeCard();
+        $service = app(GiftCardPrintService::class);
+        foreach ([1 => 1, 2 => 1, 3 => 2, 10 => 5, 20 => 10, 50 => 25] as $quantity => $pages) {
+            $this->assertSame($pages, $service->pageCountFor($quantity));
+        }
+
+        $threeCardPages = array_chunk([$card, $card, $card], 2);
+        $this->assertCount(2, $threeCardPages);
+        $this->assertCount(2, $threeCardPages[0]);
+        $this->assertCount(1, $threeCardPages[1]);
+        $oddFronts = $service->frontsPdf([$card, $card, $card]);
+        $oddBacks = $service->backsPdf([$card, $card, $card]);
+        $this->assertSame(2, $this->pdfPageCount($oddFronts));
+        $this->assertSame(2, $this->pdfPageCount($oddBacks));
+
+        $twentyFronts = $service->frontsPdf(array_fill(0, 20, $card));
+        $twentyBacks = $service->backsPdf(array_fill(0, 20, $card));
+        $this->assertSame(10, $this->pdfPageCount($twentyFronts));
+        $this->assertSame(10, $this->pdfPageCount($twentyBacks));
+        $this->assertSame(20, $this->pdfPageCount($service->pdf(array_fill(0, 20, $card))));
+    }
+
+    public function test_print_profile_is_admin_only_validated_and_persisted_outside_public_storage(): void
+    {
+        [$card] = $this->makeCard();
+        $batch = $card->batch;
+        $route = route('housekeeping.gift-cards.batches.print-profile', $batch);
+        $this->post($route, [])->assertRedirect(route('housekeeping.login'));
+        $this->actingAs(User::factory()->create())->post($route, [])->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $payload = [
+            'paper_profile' => '4x6',
+            'flip_mode' => 'top_bottom',
+            'rotate_180' => '1',
+            'offset_x_mm' => '0.25',
+            'offset_y_mm' => '-0.5',
+            'reverse_page_order' => '1',
+            'cut_guides' => '0',
+        ];
+        $this->actingAs($admin)->post($route, $payload)->assertRedirect(route('housekeeping.gift-cards.batches.show', $batch));
+        $settings = app(GiftCardPrintProfile::class)->current();
+        $this->assertSame('4x6', $settings['paper_profile']);
+        $this->assertSame('top_bottom', $settings['flip_mode']);
+        $this->assertTrue($settings['rotate_180']);
+        $this->assertSame(0.25, $settings['offset_x_mm']);
+        $this->assertSame(-0.5, $settings['offset_y_mm']);
+        $this->assertTrue($settings['reverse_page_order']);
+        $this->assertFalse($settings['cut_guides']);
+        $this->assertFileExists($this->printProfilePath);
+        $this->assertStringNotContainsString('public', $this->printProfilePath);
+
+        $this->post($route, array_merge($payload, ['offset_x_mm' => '0.3']))->assertSessionHasErrors('offset_x_mm');
+        $frontCalibration = $this->get(route('housekeeping.gift-cards.batches.calibration.front', $batch));
+        $frontCalibration->assertOk()->assertDownload($batch->batch_reference.'-Calibracion-Frente-4x6.pdf');
+        $this->assertPdfPageSize($frontCalibration->streamedContent(), 101.6, 152.4);
+        $backCalibration = $this->get(route('housekeeping.gift-cards.batches.calibration.back', $batch));
+        $backCalibration->assertOk()->assertDownload($batch->batch_reference.'-Calibracion-Reverso-4x6.pdf');
+        $this->assertStringNotContainsString($card->code_last_four, $backCalibration->streamedContent());
+        $this->assertDatabaseHas('gift_card_admin_events', ['gift_card_batch_id' => $batch->id, 'event' => 'print_profile_updated', 'actor_id' => $admin->id]);
+        $this->assertDatabaseHas('gift_card_admin_events', ['gift_card_batch_id' => $batch->id, 'event' => 'print_calibration_back_requested']);
+    }
+
+    public function test_batch_separate_pdfs_are_admin_only_audited_and_reprints_do_not_change_codes(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $template = GiftCardTemplate::where('face_value', 10000)->where('modality', 'physical_single_use')->firstOrFail();
+        $this->actingAs($admin)->post(route('housekeeping.gift-cards.batches.store'), [
+            'template_id' => $template->id, 'quantity' => 3, 'request_key' => (string) Str::uuid(),
+        ])->assertRedirect();
+        $batch = GiftCardBatch::firstOrFail();
+        $cards = $batch->cards()->orderBy('id')->get();
+        $digestsBefore = $cards->pluck('code_digest')->all();
+        $this->actingAs(User::factory()->create())->get(route('housekeeping.gift-cards.batches.pdf.fronts', $batch))->assertForbidden();
+
+        $frontResponse = $this->actingAs($admin)->get(route('housekeeping.gift-cards.batches.pdf.fronts', $batch));
+        $frontResponse->assertOk()->assertDownload($batch->batch_reference.'-Frentes-10x15.pdf');
+        $fronts = $frontResponse->streamedContent();
+        $this->assertSame(2, $this->pdfPageCount($fronts));
+        $this->assertPdfPageSize($fronts, 100, 150);
+        $backResponse = $this->get(route('housekeeping.gift-cards.batches.pdf.backs', $batch));
+        $backResponse->assertOk()->assertDownload($batch->batch_reference.'-Reversos-10x15.pdf');
+        $backs = $backResponse->streamedContent();
+        $this->assertSame(2, $this->pdfPageCount($backs));
+        $this->assertPdfPageSize($backs, 100, 150);
+        $this->assertSame($digestsBefore, $batch->cards()->orderBy('id')->pluck('code_digest')->all());
+        $this->assertDatabaseHas('gift_card_admin_events', ['gift_card_batch_id' => $batch->id, 'event' => 'batch_fronts_pdf_download_requested']);
+        $this->assertDatabaseHas('gift_card_admin_events', ['gift_card_batch_id' => $batch->id, 'event' => 'batch_backs_pdf_download_requested']);
     }
 
     public function test_print_and_image_downloads_are_admin_only_and_audited(): void
@@ -202,5 +346,20 @@ class GiftCardManagementTest extends StoreTestCase
         ]);
 
         return [$card->load('template', 'batch'), $issued['display']];
+    }
+
+    private function pdfPageCount(string $pdf): int
+    {
+        preg_match_all('~/Type\s*/Page\b~', $pdf, $matches);
+
+        return count($matches[0]);
+    }
+
+    private function assertPdfPageSize(string $pdf, float $widthMm, float $heightMm): void
+    {
+        $this->assertMatchesRegularExpression('/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([0-9.]+)\s+([0-9.]+)\s*\]/', $pdf);
+        preg_match('/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([0-9.]+)\s+([0-9.]+)\s*\]/', $pdf, $matches);
+        $this->assertEqualsWithDelta($widthMm, (float) $matches[1] * 25.4 / 72, 0.02);
+        $this->assertEqualsWithDelta($heightMm, (float) $matches[2] * 25.4 / 72, 0.02);
     }
 }

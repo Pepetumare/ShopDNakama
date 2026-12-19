@@ -362,3 +362,32 @@ svg{flex-shrink:0;vertical-align:middle}
 @media(max-width:1100px){.gift-card-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gift-card-search{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:767px){.gift-card-toolbar{align-items:stretch}.gift-card-toolbar>.hk-button,.gift-card-toolbar>.gift-card-actions{width:100%}.gift-card-toolbar>.gift-card-actions>*{flex:1}.gift-card-section-heading{align-items:start;flex-direction:column;gap:5px}.gift-card-preview-row{grid-template-columns:minmax(0,1fr);gap:14px}.gift-card-preview{min-height:150px}.gift-card-search{grid-template-columns:minmax(0,1fr);padding:18px}.gift-card-search .hk-button{width:100%}.gift-card-download-actions{align-items:stretch;flex-direction:column}.gift-card-download-actions a{justify-content:center}.gift-card-batch-summary{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.gift-card-stats{gap:10px}.gift-card-stats .hk-stat{padding:13px}.gift-card-stats .hk-stat strong{font-size:24px}.gift-card-stats .hk-stat>span{font-size:12px}.gift-card-actions{align-items:stretch;flex-direction:column}.gift-card-actions>*{justify-content:center}}
+
+.gift-card-print-panel{margin:28px 0;padding:24px;background:#fff;border:1px solid var(--hk-line);border-radius:8px}
+.gift-card-print-panel h2{margin:0 0 6px;font-size:21px}
+.gift-card-print-panel p{color:var(--hk-muted);line-height:1.55}
+.gift-card-print-panel .gift-card-section-heading{margin-bottom:20px}
+.gift-card-print-panel .gift-card-section-heading p{margin:8px 0 0;max-width:78ch}
+.gift-card-print-summary{display:grid;justify-items:start;gap:8px;margin:0 0 22px}
+.gift-card-print-sheet-label{font-size:13px;color:var(--hk-muted);font-weight:700}
+.gift-card-print-sheet{width:112px;aspect-ratio:2/3;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;padding:10px 8px;border:1px solid #829187;background:#f8faf8}
+.gift-card-print-sheet span{width:100%;height:36%;display:grid;place-items:center;border:1px dashed var(--hk-green);background:#edf5ef;color:var(--hk-dark);font-size:13px;font-weight:700}
+.gift-card-print-summary p{max-width:70ch;margin:0;font-size:13px}
+.gift-card-print-form{border-top:1px solid var(--hk-line);padding-top:20px}
+.gift-card-print-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gift-card-print-fields .hk-field{margin:0;min-width:0}
+.gift-card-print-fields small{display:block;margin-top:5px;color:var(--hk-muted)}
+.gift-card-print-toggles{display:grid;gap:10px;margin:20px 0}
+.gift-card-print-toggles label{display:flex;align-items:flex-start;gap:9px;line-height:1.45}
+.gift-card-print-toggles input{flex:0 0 auto;margin-top:3px}
+.gift-card-print-form .hk-form-actions{flex-wrap:wrap;align-items:center}
+.gift-card-print-form .hk-form-actions span{color:var(--hk-muted);font-size:13px}
+.gift-card-print-errors{padding:12px 16px;margin:14px 0;background:#fff4e5;color:#513900;border:1px solid #e6ca92;border-radius:6px}
+.gift-card-print-errors p{margin:0;font-weight:700;color:inherit}
+.gift-card-print-errors ul{margin:6px 0 0;padding-left:20px}
+.gift-card-print-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.gift-card-print-actions a{min-height:42px;display:inline-flex;align-items:center}
+.gift-card-print-steps{margin:22px 0;padding-left:22px;max-width:90ch;color:var(--hk-dark);line-height:1.6}
+.gift-card-print-steps li+li{margin-top:7px}
+.gift-card-print-warning{margin:18px 0 0;padding:12px 14px;background:#f7f5ea;border-radius:6px;font-size:13px}
+@media(max-width:767px){.gift-card-print-panel{padding:18px}.gift-card-print-fields{grid-template-columns:minmax(0,1fr)}.gift-card-print-actions{align-items:stretch;flex-direction:column}.gift-card-print-actions a{justify-content:center}.gift-card-print-form .hk-form-actions{align-items:stretch;flex-direction:column}.gift-card-print-form .hk-form-actions>*{width:100%;justify-content:center}}

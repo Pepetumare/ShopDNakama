@@ -43,6 +43,11 @@ Route::middleware(['auth', 'admin'])->prefix('housekeeping')->name('housekeeping
     Route::post('/gift-cards/batches', [GiftCardController::class, 'store'])->middleware('throttle:6,1')->name('gift-cards.batches.store');
     Route::get('/gift-cards/batches/{batch}', [GiftCardController::class, 'showBatch'])->name('gift-cards.batches.show');
     Route::get('/gift-cards/batches/{batch}/pdf', [GiftCardController::class, 'batchPdf'])->middleware('throttle:12,1')->name('gift-cards.batches.pdf');
+    Route::get('/gift-cards/batches/{batch}/pdf/fronts', [GiftCardController::class, 'batchFrontsPdf'])->middleware('throttle:12,1')->name('gift-cards.batches.pdf.fronts');
+    Route::get('/gift-cards/batches/{batch}/pdf/backs', [GiftCardController::class, 'batchBacksPdf'])->middleware('throttle:12,1')->name('gift-cards.batches.pdf.backs');
+    Route::get('/gift-cards/batches/{batch}/calibration/front', [GiftCardController::class, 'calibrationFront'])->middleware('throttle:12,1')->name('gift-cards.batches.calibration.front');
+    Route::get('/gift-cards/batches/{batch}/calibration/back', [GiftCardController::class, 'calibrationBack'])->middleware('throttle:12,1')->name('gift-cards.batches.calibration.back');
+    Route::post('/gift-cards/batches/{batch}/print-profile', [GiftCardController::class, 'savePrintProfile'])->middleware('throttle:12,1')->name('gift-cards.batches.print-profile');
     Route::get('/gift-cards/batches/{batch}/zip', [GiftCardController::class, 'batchZip'])->middleware('throttle:6,1')->name('gift-cards.batches.zip');
     Route::get('/gift-cards/cards/{card}', [GiftCardController::class, 'showCard'])->name('gift-cards.cards.show');
     Route::get('/gift-cards/cards/{card}/front', [GiftCardController::class, 'front'])->middleware('throttle:30,1')->name('gift-cards.cards.front');
