@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // Sale activation is a manual Housekeeping record after the operator verifies the ATOM receipt.
+    // Physical and digital redemption remain closed pending approved accounting and owner-auth flows.
+    'physical_redemption_enabled' => false,
+    'digital_redemption_enabled' => false,
     'batch_limit' => 50,
     'card_width_mm' => 85.6,
     'card_height_mm' => 54,

@@ -36,6 +36,15 @@
         "value": "roboto",
         "createdAt": "2026-12-05T21:13:20.213Z",
         "reason": "Agent: .impeccable/DESIGN.md documents Roboto Condensed as the established interface typeface."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "resources/css/housekeeping.css"
+        ],
+        "createdAt": "2026-12-19T22:05:31.249Z",
+        "reason": "Agent: the existing .hk-stat dashboard uses its top edge as a deliberate status accent; preserve the established Housekeeping visual language while this Gift Card task leaves dashboard design out of scope."
       }
     ]
   }

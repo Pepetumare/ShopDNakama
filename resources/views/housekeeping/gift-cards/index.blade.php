@@ -1,7 +1,7 @@
 @extends('housekeeping.layout', ['module' => 'gift-cards'])
 @section('title', 'Gift Cards | Housekeeping')
 @section('content')
-<div class="hk-toolbar gift-card-toolbar"><div class="hk-page-heading"><h1>Gift Cards</h1><span>Gestión y generación segura. Las tarjetas nuevas quedan pendientes de activación.</span></div><a class="hk-button" href="{{ route('housekeeping.gift-cards.create') }}">Crear lote</a></div>
+<div class="hk-toolbar gift-card-toolbar"><div class="hk-page-heading"><h1>Gift Cards</h1><span>Gestión, activación verificada y control del saldo. Las nuevas tarjetas quedan pendientes.</span></div><div class="gift-card-actions"><a class="hk-button" href="{{ route('housekeeping.gift-cards.scan') }}">Escanear / Canjear</a><a class="hk-secondary" href="{{ route('housekeeping.gift-cards.movements') }}">Movimientos</a><a class="hk-secondary" href="{{ route('housekeeping.gift-cards.pending') }}">Operaciones pendientes</a><a class="hk-secondary" href="{{ route('housekeeping.gift-cards.create') }}">Crear lote</a></div></div>
 
 <section class="gift-card-stats" aria-label="Resumen de Gift Cards">
     <div class="hk-stat"><span>Generadas</span><strong>{{ number_format($stats['generated'], 0, ',', '.') }}</strong><small>Pendientes de activación</small></div>
@@ -38,5 +38,5 @@
     </tbody></table></div>
     <x-housekeeping.pagination :paginator="$cards" />
 </section>
-<p class="hk-help">Generar tarjetas no registra ingresos, no activa saldo y no permite canjes. La activación y los flujos financieros se habilitarán solo después de sus fases y validaciones.</p>
+<p class="hk-help">La activación registra una venta revisada manualmente en ATOM y no procesa el cobro. El canje sigue cerrado hasta aprobar su conciliación con ATOM y la autorización segura de tarjetas digitales.</p>
 @endsection

@@ -391,3 +391,28 @@ svg{flex-shrink:0;vertical-align:middle}
 .gift-card-print-steps li+li{margin-top:7px}
 .gift-card-print-warning{margin:18px 0 0;padding:12px 14px;background:#f7f5ea;border-radius:6px;font-size:13px}
 @media(max-width:767px){.gift-card-print-panel{padding:18px}.gift-card-print-fields{grid-template-columns:minmax(0,1fr)}.gift-card-print-actions{align-items:stretch;flex-direction:column}.gift-card-print-actions a{justify-content:center}.gift-card-print-form .hk-form-actions{align-items:stretch;flex-direction:column}.gift-card-print-form .hk-form-actions>*{width:100%;justify-content:center}}
+
+.gift-card-scan-panel{max-width:920px;margin:20px 0;padding:24px;background:#fff;border:1px solid var(--hk-line);border-radius:8px}
+.gift-card-scan-panel h2,.gift-card-operation-form h2,.gift-card-guard-form h2{margin:0 0 8px;font-size:20px}
+.gift-card-scan-panel>p{color:var(--hk-muted);line-height:1.5}
+.gift-card-scanner-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.gift-card-scanner-video{display:block;width:min(100%,520px);max-height:55vh;margin:14px 0;aspect-ratio:4/3;object-fit:cover;background:#14231a;border-radius:8px}
+.gift-card-scanner-video[hidden]{display:none}
+.gift-card-scan-panel [data-scan-status]{min-height:1.5em;color:var(--hk-muted);font-size:14px}
+.gift-card-manual-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:18px}
+.gift-card-manual-lookup .hk-field{margin:0;min-width:0}
+.gift-card-operation-form,.gift-card-guard-form{max-width:920px;margin:22px 0;padding:22px;background:#fff;border:1px solid var(--hk-line);border-radius:8px}
+.gift-card-operation-form>p,.gift-card-guard-form>p{color:var(--hk-muted);line-height:1.5}
+.gift-card-operation-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.gift-card-operation-fields .hk-field{margin:0;min-width:0}
+.gift-card-operation-full{grid-column:1/-1}
+.gift-card-check{display:flex;align-items:flex-start;gap:9px;margin:14px 0;line-height:1.45}
+.gift-card-check input{flex:0 0 auto;margin-top:3px}
+.gift-card-sale-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+.gift-card-sale-details>div{display:grid;grid-template-columns:minmax(115px,.5fr) minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--hk-line)}
+.gift-card-sale-details dt{color:var(--hk-muted)}
+.gift-card-sale-details dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.gift-card-operation-notice{max-width:920px;padding:14px 16px;margin:18px 0;background:#f7f5ea;color:#413918;border:1px solid #d9d0a7;border-radius:6px;line-height:1.5}
+.gift-card-release-form{margin-top:18px;padding-top:16px;border-top:1px solid var(--hk-line)}
+.gift-card-release-form .hk-field,.gift-card-guard-form .hk-field{margin:12px 0}
+@media(max-width:767px){.gift-card-scan-panel,.gift-card-operation-form,.gift-card-guard-form{padding:18px}.gift-card-manual-lookup{grid-template-columns:minmax(0,1fr)}.gift-card-manual-lookup .hk-button,.gift-card-operation-form .hk-button,.gift-card-guard-form .hk-button,.gift-card-guard-form .hk-secondary{width:100%;justify-content:center}.gift-card-operation-fields,.gift-card-sale-details{grid-template-columns:minmax(0,1fr)}.gift-card-operation-full{grid-column:auto}.gift-card-sale-details>div{grid-template-columns:minmax(0,1fr)}.gift-card-scan-panel [data-scan-start],.gift-card-scan-panel [data-scan-stop]{width:100%;justify-content:center}}

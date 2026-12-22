@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\GiftCard;
 use App\Models\GiftCardAdminEvent;
 use App\Models\GiftCardBatch;
+use App\Models\GiftCardRedemption;
 use App\Models\GiftCardTemplate;
 use App\Services\GiftCardArtwork;
 use App\Services\GiftCardCodeService;
+use App\Services\GiftCardLedgerService;
 use App\Services\GiftCardPrintProfile;
 use App\Services\GiftCardPrintService;
 use App\Services\GiftCardZipService;
@@ -55,7 +57,7 @@ class GiftCardController extends Controller
                 'nominal_emitted' => GiftCardBatch::sum('nominal_total'),
                 'activated_nominal' => GiftCard::whereNotNull('activated_at')->sum('face_value'),
                 'redemptions_today' => 0,
-                'pending_review' => GiftCard::where('status', 'review_required')->count(),
+                'pending_review' => GiftCard::where('status', 'review_required')->count() + GiftCardRedemption::where('reconciliation_status', 'review_required')->count(),
             ],
             'hasSearch' => is_array($search),
         ]);
@@ -182,13 +184,17 @@ class GiftCardController extends Controller
         ]);
     }
 
-    public function showCard(Request $request, GiftCard $card, GiftCardCodeService $codes)
+    public function showCard(Request $request, GiftCard $card, GiftCardCodeService $codes, GiftCardLedgerService $ledger)
     {
-        $card->load(['batch', 'template', 'adminEvents.actor']);
+        $card->load(['batch', 'template', 'adminEvents.actor', 'sale.operator']);
         $code = $codes->reveal($card);
         $this->audit($request, $card->batch, $card, 'code_accessed');
+        $summary = $ledger->summary($card);
+        $movements = $card->movements()->with(['operator', 'sale', 'redemption'])->latest('id')->limit(20)->get();
 
-        return view('housekeeping.gift-cards.show', compact('card', 'code'));
+        $activationKey = (string) Str::uuid();
+
+        return view('housekeeping.gift-cards.show', compact('card', 'code', 'summary', 'movements', 'activationKey'));
     }
 
     public function front(Request $request, GiftCard $card, GiftCardArtwork $artwork): StreamedResponse

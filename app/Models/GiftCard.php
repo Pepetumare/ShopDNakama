@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class GiftCard extends Model
 {
@@ -38,5 +39,20 @@ class GiftCard extends Model
     public function adminEvents(): HasMany
     {
         return $this->hasMany(GiftCardAdminEvent::class, 'gift_card_id');
+    }
+
+    public function sale(): HasOne
+    {
+        return $this->hasOne(GiftCardSale::class, 'gift_card_id');
+    }
+
+    public function movements(): HasMany
+    {
+        return $this->hasMany(GiftCardMovement::class, 'gift_card_id');
+    }
+
+    public function redemptions(): HasMany
+    {
+        return $this->hasMany(GiftCardRedemption::class, 'gift_card_id');
     }
 }
